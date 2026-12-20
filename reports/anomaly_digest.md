@@ -1,6 +1,6 @@
 # Staple Price-Spike Anomaly Digest
 
-- **Generated:** `2026-12-20T18:29:55Z`
+- **Generated:** `2026-12-20T18:39:58Z`
 - **Recent window (7d):** `2026-12-14` to `2026-12-20`
 - **Baseline window (30d):** `2026-11-14` to `2026-12-13`
 - **Prior-year benchmark:** `2025-12-14` to `2025-12-20` vs `2025-11-14` to `2025-12-13`
