@@ -1,0 +1,33 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Packaging & build artifacts
+*.egg-info/
+dist/
+build/
+
+# Test & tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# Raw downloaded Parquet / API cache (large, regenerated on run)
+data/raw/
+
+# Environment & secrets
+.env
+.env.*
+
+# OS & editor metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# NOTE: Do NOT ignore web/data/*.json or reports/anomaly_digest.md.
+# Both are intentionally committed so GitHub Pages serves live snapshots
+# immediately and daily GitHub Actions refreshes track historical diffs.

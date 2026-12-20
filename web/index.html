@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{const s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
+  <title>Malaysia Cost-of-Living Lab — OpenDOSM &amp; KPDN Analytics</title>
+  <meta name="description" content="Editorial analytics dashboard tracking Malaysian grocery price dispersion, official DOSM CPI trends, BUDI 95 &amp; Diesel subsidy math, and local staple spike alerts.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e6b5e'/%3E%3Cpath d='M7 22V14h4v8H7zm7 0V9h4v13h-4zm7 0v-5h4v5h-4z' fill='%23f8f6f1'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to analytics content</a>
+  <div id="table-sort-status" class="sr-only" role="status" aria-live="polite"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="12" width="4" height="9" rx="1" fill="currentColor" opacity="0.72"/>
+            <rect x="10" y="6" width="4" height="15" rx="1" fill="currentColor"/>
+            <rect x="17" y="10" width="4" height="11" rx="1" fill="currentColor" opacity="0.86"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Malaysia Cost-of-Living Lab</h1>
+          <p class="brand-subtitle">Cross-district grocery gaps, DOSM inflation trends, fuel subsidy modeling &amp; local spike surveillance</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="freshness-pill" id="freshness-pill" aria-live="polite">
+          <span class="freshness-dot" aria-hidden="true"></span>
+          <span id="freshness-text">Loading snapshot&hellip;</span>
+        </div>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch color theme" title="Toggle light/dark mode">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <span class="theme-label" id="theme-label">Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-shell">
+    <!-- Methodological Guardrail Banner -->
+    <aside class="guardrail-banner" aria-label="Methodological note">
+      <div class="guardrail-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 16v-4M12 8h.01"/>
+        </svg>
+      </div>
+      <p class="guardrail-text">
+        <strong>Methodological Guardrail:</strong>
+        Official <strong>DOSM CPI</strong> is used strictly for <em>inflation trends over time</em>, while
+        <strong>KPDN PriceCatcher</strong> is used strictly for <em>cross-store, cross-district, and localized anomaly comparisons</em>.
+        The two series are never spliced or treated as interchangeable.
+      </p>
+    </aside>
+
+    <!-- Error banner (hidden by default) -->
+    <div id="global-error" class="error-banner" role="alert" hidden>
+      <div>
+        <strong>Unable to load one or more data snapshots.</strong>
+        <span id="global-error-detail">Ensure <code>./data/*.json</code> snapshots are available via HTTP.</span>
+      </div>
+      <button type="button" id="retry-load-btn" class="btn-secondary">Retry</button>
+    </div>
+
+    <!-- 5 Headline KPI Strip -->
+    <section class="kpi-strip" aria-label="Headline indicators">
+      <article class="kpi-card">
+        <span class="kpi-label">Headline CPI YoY</span>
+        <strong class="kpi-value tabular" id="kpi-cpi-yoy">&mdash;</strong>
+        <span class="kpi-meta" id="kpi-cpi-meta">DOSM official &middot; Food: &mdash;</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Core CPI YoY</span>
+        <strong class="kpi-value tabular" id="kpi-core-yoy">&mdash;</strong>
+        <span class="kpi-meta" id="kpi-core-meta">Excl. volatile food &amp; fuel</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">15-Item National Basket</span>
+        <strong class="kpi-value tabular" id="kpi-basket-rm">&mdash;</strong>
+        <span class="kpi-meta" id="kpi-basket-meta">KPDN median &middot; &mdash; districts</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">BUDI 95 Monthly Saving</span>
+        <strong class="kpi-value tabular accent-text" id="kpi-budi-saving">&mdash;</strong>
+        <span class="kpi-meta" id="kpi-budi-meta">At 300 L/mo vs market pump</span>
+      </article>
+      <article class="kpi-card kpi-card-alerts">
+        <span class="kpi-label">Active Local Spike Alerts</span>
+        <strong class="kpi-value tabular" id="kpi-alerts-total">&mdash;</strong>
+        <span class="kpi-meta kpi-alert-pills" id="kpi-alerts-breakdown">
+          <span class="mini-dot critical"></span> &mdash; Crit &middot;
+          <span class="mini-dot high"></span> &mdash; High &middot;
+          <span class="mini-dot watch"></span> &mdash; Watch
+        </span>
+      </article>
+    </section>
+
+    <!-- Accessible Scrollable Tab Navigation -->
+    <div class="tablist-wrap" id="tablist-wrap">
+      <div class="tablist-fade tablist-fade-start" aria-hidden="true"></div>
+      <div class="tablist" role="tablist" aria-label="Analytics sections" focusgroup="tablist nomemory">
+        <button type="button" role="tab" id="tab-grocery" aria-controls="panel-grocery" aria-selected="true" tabindex="0">Grocery Gaps &amp; Macro</button>
+        <button type="button" role="tab" id="tab-cpi" aria-controls="panel-cpi" aria-selected="false" tabindex="-1">Official CPI Trends</button>
+        <button type="button" role="tab" id="tab-fuel" aria-controls="panel-fuel" aria-selected="false" tabindex="-1">Fuel Subsidy Lab</button>
+        <button type="button" role="tab" id="tab-alerts" aria-controls="panel-alerts" aria-selected="false" tabindex="-1">Local Spike Alerts</button>
+      </div>
+      <div class="tablist-fade tablist-fade-end" aria-hidden="true"></div>
+    </div>
+
+    <!-- ================================================================
+         TAB 1: Grocery Gaps & Macro
+         ================================================================ -->
+    <section role="tabpanel" id="panel-grocery" aria-labelledby="tab-grocery">
+      <div class="panel-inner">
+        <div class="section-intro">
+          <div>
+            <span class="source-badge">KPDN PriceCatcher &times; OpenDOSM District Macro</span>
+            <h2 class="section-title">Spatial Grocery Price Gaps &amp; Household Context</h2>
+            <p class="section-desc">
+              Matched 15-staple district basket index (national median = 100) paired with household income, inequality, GDP per capita, and absolute poverty.
+              <span id="grocery-window-label" class="mono muted-text"></span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Controls + Scatter Card -->
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3 class="card-title">Basket Index vs. District Socio-Economic Indicator</h3>
+              <p class="card-subtitle">Bubble size scaled by district population; dashed line shows national OLS fit.</p>
+            </div>
+            <div class="control-row">
+              <div class="pill-group" role="group" aria-label="Macro indicator" id="macro-metric-pills">
+                <button type="button" class="pill-btn active" data-metric="income_median_2024" aria-pressed="true">Median Income 2024</button>
+                <button type="button" class="pill-btn" data-metric="gini_2024" aria-pressed="false">Gini 2024</button>
+                <button type="button" class="pill-btn" data-metric="gdp_per_capita_2020_rm" aria-pressed="false">GDP / Capita 2020</button>
+                <button type="button" class="pill-btn" data-metric="poverty_abs_2024" aria-pressed="false">Poverty % 2024</button>
+              </div>
+              <label class="inline-select-label">
+                <span class="sr-only">Filter scatter plot by state</span>
+                <select id="macro-state-filter" class="select-control">
+                  <option value="ALL">All States &amp; FTs</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="stats-callout" id="macro-stats-callout" aria-live="polite">
+            <div class="stat-chip"><span class="stat-chip-label">Pearson r</span><strong class="tabular" id="stat-pearson-r">&mdash;</strong></div>
+            <div class="stat-chip"><span class="stat-chip-label">p-value</span><strong class="tabular" id="stat-pearson-p">&mdash;</strong></div>
+            <div class="stat-chip"><span class="stat-chip-label">Spearman &rho;</span><strong class="tabular" id="stat-spearman-r">&mdash;</strong></div>
+            <div class="stat-chip"><span class="stat-chip-label">R&sup2;</span><strong class="tabular" id="stat-r2">&mdash;</strong></div>
+            <div class="stat-chip"><span class="stat-chip-label">Districts (n)</span><strong class="tabular" id="stat-n">&mdash;</strong></div>
+            <span class="stats-note" id="stat-scope-note">National OLS fit</span>
+          </div>
+
+          <div class="chart-box chart-tall" id="chart-macro-scatter" role="img" aria-label="Scatter plot comparing district grocery basket index against selected macro indicator"></div>
+        </div>
+
+        <!-- Two-Column: Format Index + Item Explorer -->
+        <div class="grid-two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Cross-Store Format Price Index</h3>
+              <p class="card-subtitle">Average relative price index across premise types (National median = 100).</p>
+            </div>
+            <div class="chart-box chart-medium" id="chart-format-index" role="img" aria-label="Bar chart of cross-store premise format relative price index"></div>
+            <div class="format-mini-stats" id="format-summary-strip"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header-flex">
+              <div>
+                <h3 class="card-title">Single-Item Cross-Store Explorer</h3>
+                <p class="card-subtitle">Inspect store-format IQR (P25&ndash;P75) &amp; cheapest vs. priciest outlets.</p>
+              </div>
+              <label class="inline-select-label">
+                <span class="sr-only">Select grocery item</span>
+                <select id="item-explorer-select" class="select-control select-wide"></select>
+              </label>
+            </div>
+
+            <div class="item-extremes" id="item-extremes-cards"></div>
+            <div class="chart-box chart-short" id="chart-item-format" role="img" aria-label="Range bar chart of item price distribution by store format"></div>
+          </div>
+        </div>
+
+        <!-- Item State Comparison -->
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3 class="card-title" id="item-state-chart-title">State-Level Price Dispersion</h3>
+              <p class="card-subtitle">Median, min, and max observed price across states/FTs for the selected item.</p>
+            </div>
+            <div class="legend-inline">
+              <span class="legend-dot emerald"></span> Below national
+              <span class="legend-dot crimson"></span> Above national
+              <span class="legend-line"></span> Min&ndash;Max range
+            </div>
+          </div>
+          <div class="chart-box chart-medium" id="chart-item-state" role="img" aria-label="Horizontal bar chart comparing state prices for selected item"></div>
+        </div>
+
+        <!-- District Macro Table -->
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3 class="card-title" id="district-table-heading">District Basket &amp; Macro Benchmarks</h3>
+              <p class="card-subtitle">Click column headers to sort. Note badge marks state-level HIES/GDP fallback (Perlis, KL, Labuan, Putrajaya).</p>
+            </div>
+            <div class="control-row">
+              <label class="search-wrap">
+                <span class="sr-only">Search districts</span>
+                <input type="search" id="district-search" class="input-control" placeholder="Search district or state&hellip;">
+              </label>
+              <label class="inline-select-label">
+                <span class="sr-only">Filter table by state</span>
+                <select id="district-table-state" class="select-control">
+                  <option value="ALL">All States &amp; FTs</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="table-count-row" id="district-table-count"></div>
+
+          <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="district-table-caption">
+            <table id="district-table" class="data-table">
+              <caption id="district-table-caption" class="sr-only">District grocery basket index, estimated 15-item basket cost, and socio-economic benchmarks</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-type="text"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">District <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">State <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Basket Index <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Est. Basket (RM) <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Median Income <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Gini <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">GDP / Capita <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Poverty % <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Store Spread Saving <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Note <span class="sort-icon" aria-hidden="true"></span></button></th>
+                </tr>
+              </thead>
+              <tbody id="district-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <footer class="tab-footer" id="footer-tab-grocery"></footer>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 2: Official CPI Trends
+         ================================================================ -->
+    <section role="tabpanel" id="panel-cpi" aria-labelledby="tab-cpi" hidden="until-found">
+      <div class="panel-inner">
+        <div class="section-intro">
+          <div>
+            <span class="source-badge source-badge-official">Official DOSM Time Series &mdash; Separate from PriceCatcher</span>
+            <h2 class="section-title">Consumer Price Index (CPI) Inflation Dynamics</h2>
+            <p class="section-desc">
+              National Headline, Core, Food &amp; Beverages, and Transport trajectories since 2018 alongside COICOP 13-division breakdowns and state inflation.
+              <span id="cpi-latest-label" class="mono muted-text"></span>
+            </p>
+          </div>
+          <div class="pill-group" role="group" aria-label="CPI display mode" id="cpi-mode-pills">
+            <button type="button" class="pill-btn active" data-mode="yoy" aria-pressed="true">YoY Inflation (%)</button>
+            <button type="button" class="pill-btn" data-mode="index" aria-pressed="false">Index Level (2010=100)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title" id="cpi-trend-title">National CPI Year-on-Year Inflation (2018&ndash;Present)</h3>
+            <p class="card-subtitle">Annotated with targeted fuel subsidy policy milestones (Sep 2025 BUDI 95 &amp; Jul 2026 East MY Diesel).</p>
+          </div>
+          <div class="chart-box chart-tall" id="chart-cpi-trend" role="img" aria-label="Line chart of national Headline, Core, Food, and Transport CPI series"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">COICOP 13-Division Latest YoY Inflation</h3>
+            <p class="card-subtitle">Headline vs. Core inflation by expenditure division. Division 02 (Alcoholic Beverages &amp; Tobacco) is excluded from DOSM Core CPI.</p>
+          </div>
+          <div class="chart-box chart-medium" id="chart-cpi-divisions" role="img" aria-label="Grouped bar chart of Headline vs Core YoY inflation across 13 COICOP divisions"></div>
+        </div>
+
+        <div class="grid-two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">State &amp; Federal Territory Inflation (Latest YoY %)</h3>
+              <p class="card-subtitle">Click any bar to inspect that state's 36-month trajectory on the right.</p>
+            </div>
+            <div class="chart-box chart-tall" id="chart-cpi-states" role="img" aria-label="Horizontal bar chart of latest overall YoY CPI inflation across 16 Malaysian states and federal territories"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header-flex">
+              <div>
+                <h3 class="card-title" id="cpi-state-trend-title">State 36-Month YoY Trend</h3>
+                <p class="card-subtitle">Overall, Food &amp; Beverages, and Transport annual inflation.</p>
+              </div>
+              <label class="inline-select-label">
+                <span class="sr-only">Select state for CPI trend</span>
+                <select id="cpi-state-select" class="select-control"></select>
+              </label>
+            </div>
+            <div class="chart-box chart-tall" id="chart-cpi-state-trend" role="img" aria-label="36-month YoY CPI trend chart for selected state"></div>
+          </div>
+        </div>
+
+        <footer class="tab-footer" id="footer-tab-cpi"></footer>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 3: Fuel Subsidy Lab
+         ================================================================ -->
+    <section role="tabpanel" id="panel-fuel" aria-labelledby="tab-fuel" hidden="until-found">
+      <div class="panel-inner">
+        <div class="section-intro">
+          <div>
+            <span class="source-badge">Data.gov.my Weekly Fuel Price &times; Policy Simulator</span>
+            <h2 class="section-title">Targeted Fuel Subsidy Household Calculator</h2>
+            <p class="section-desc">
+              Model post-September 2025 <strong>BUDI 95</strong> (300 L/mo cap) and July 2026 <strong>East Malaysia BUDI Diesel</strong> tiers against unsubsidized market floats, legacy prices, and BUDI MADANI cash aid.
+            </p>
+          </div>
+        </div>
+
+        <!-- Archetypes Strip -->
+        <div class="archetype-section">
+          <div class="archetype-header">
+            <h3 class="sub-heading">Quick-Load Household Archetypes</h3>
+            <span class="muted-text">Click any profile to populate the calculator below</span>
+          </div>
+          <div class="archetype-grid" id="archetype-grid"></div>
+        </div>
+
+        <!-- Calculator Workspace -->
+        <div class="fuel-workspace">
+          <div class="card fuel-controls-card">
+            <h3 class="card-title">Household Parameters</h3>
+
+            <div class="form-field">
+              <span class="field-label">Fuel Type</span>
+              <div class="segmented-control" role="group" aria-label="Fuel type">
+                <button type="button" class="seg-btn active" data-fuel="ron95" aria-pressed="true">RON95 &mdash; BUDI 95</button>
+                <button type="button" class="seg-btn" data-fuel="diesel" aria-pressed="false">Diesel &mdash; Pen. / East MY</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <span class="field-label">Region</span>
+              <div class="segmented-control" role="group" aria-label="Region">
+                <button type="button" class="seg-btn active" data-region="peninsular" aria-pressed="true">Peninsular Malaysia</button>
+                <button type="button" class="seg-btn" data-region="east" aria-pressed="false">East MY (Sabah / Sarawak / Labuan)</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <span class="field-label">Eligibility Status</span>
+              <div class="segmented-control" role="group" aria-label="Eligibility status">
+                <button type="button" class="seg-btn active" data-eligible="true" aria-pressed="true">Eligible Citizen</button>
+                <button type="button" class="seg-btn" data-eligible="false" aria-pressed="false">Non-Eligible / Commercial</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <span class="field-label">Market Price Scenario</span>
+              <div class="segmented-control seg-three" role="group" aria-label="Price scenario">
+                <button type="button" class="seg-btn active" data-scenario="live" aria-pressed="true">Live Latest</button>
+                <button type="button" class="seg-btn" data-scenario="launch" aria-pressed="false">Sep 2025 Launch</button>
+                <button type="button" class="seg-btn" data-scenario="custom" aria-pressed="false">Custom</button>
+              </div>
+              <div class="custom-price-row" id="custom-price-wrap" hidden>
+                <label for="custom-pump-price" class="inline-label">Custom unsubsidized pump price (RM/L):</label>
+                <input type="number" id="custom-pump-price" class="input-control input-num" min="1.50" max="6.00" step="0.01" value="2.80">
+              </div>
+              <p class="field-hint" id="scenario-price-note"></p>
+            </div>
+
+            <div class="form-field">
+              <div class="slider-label-row">
+                <label for="fuel-liters-slider" class="field-label">Monthly Fuel Consumption</label>
+                <output for="fuel-liters-slider" id="fuel-liters-output" class="mono slider-value tabular">200 L / mo</output>
+              </div>
+              <div class="slider-wrap">
+                <input type="range" id="fuel-liters-slider" class="range-input" min="0" max="600" step="10" value="200">
+                <div class="slider-ticks" aria-hidden="true">
+                  <span>0 L</span>
+                  <span>150 L</span>
+                  <span class="tick-cap" id="slider-cap-tick">300 L Cap</span>
+                  <span>450 L</span>
+                  <span>600 L</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="fuel-district-select" class="field-label">Link District Median Income <span class="muted-text">(Optional)</span></label>
+              <select id="fuel-district-select" class="select-control select-full">
+                <option value="">&mdash; None (RM amounts only) &mdash;</option>
+              </select>
+              <p class="field-hint" id="fuel-income-share-note">Select a district to view fuel spend as a share of median household income.</p>
+            </div>
+          </div>
+
+          <div class="fuel-results-col">
+            <div class="fuel-output-grid" id="fuel-output-grid" aria-live="polite">
+              <article class="result-card result-primary">
+                <span class="result-label">Monthly Subsidized Spend</span>
+                <strong class="result-value tabular" id="out-sub-spend">&mdash;</strong>
+                <span class="result-meta" id="out-sub-meta">&mdash;</span>
+              </article>
+              <article class="result-card">
+                <span class="result-label">Unsubsidized Market Spend</span>
+                <strong class="result-value tabular" id="out-mkt-spend">&mdash;</strong>
+                <span class="result-meta" id="out-mkt-meta">&mdash;</span>
+              </article>
+              <article class="result-card">
+                <span class="result-label">Savings vs. Market Float</span>
+                <strong class="result-value tabular emerald-text" id="out-savings-mkt">&mdash;</strong>
+                <span class="result-meta" id="out-savings-annual">&mdash;</span>
+              </article>
+              <article class="result-card">
+                <span class="result-label" id="out-legacy-label">vs. Legacy RM2.05 Benchmark</span>
+                <strong class="result-value tabular" id="out-vs-legacy">&mdash;</strong>
+                <span class="result-meta" id="out-legacy-meta">&mdash;</span>
+              </article>
+            </div>
+
+            <!-- Diesel Tier Comparison Callout (shown when Diesel selected) -->
+            <div class="diesel-compare-card" id="diesel-compare-card" hidden>
+              <div class="diesel-compare-head">
+                <strong>Policy Comparison: Pump Tier vs. Cash Aid</strong>
+                <span class="muted-text" id="diesel-breakeven-text"></span>
+              </div>
+              <div class="diesel-compare-cols">
+                <div class="compare-box">
+                  <span class="compare-label">BUDI Diesel Pump Tier (<span id="compare-budi-price">RM2.10</span>/L)</span>
+                  <strong class="tabular" id="compare-pump-spend">&mdash;</strong>
+                  <span class="muted-text" id="compare-pump-note">Direct discount at nozzle</span>
+                </div>
+                <div class="compare-box">
+                  <span class="compare-label">BUDI MADANI Cash Aid (<span id="compare-cash-amt">RM200</span>/mo)</span>
+                  <strong class="tabular" id="compare-cash-spend">&mdash;</strong>
+                  <span class="muted-text" id="compare-cash-note">Net spend after monthly cash transfer</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Spend Curve Chart -->
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">0&ndash;600 L/mo Monthly Spend &amp; Subsidy Curve</h3>
+                <p class="card-subtitle" id="fuel-curve-subtitle">Kink at 300 L reflects BUDI 95 monthly quota cap; vertical pin tracks your slider.</p>
+              </div>
+              <div class="chart-box chart-medium" id="chart-fuel-curve" role="img" aria-label="Line chart of monthly fuel spend from 0 to 600 liters comparing subsidized, market, and legacy pricing"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Price History Chart -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Malaysia Weekly Retail Pump Price History (2024&ndash;Present)</h3>
+            <p class="card-subtitle">Tracks RON95 market/BUDI 95, RON97, Peninsular Diesel, East MY Diesel, and BUDI Diesel tiers with reform dates annotated.</p>
+          </div>
+          <div class="chart-box chart-tall" id="chart-fuel-history" role="img" aria-label="Line chart of weekly Malaysian retail fuel prices since 2024"></div>
+        </div>
+
+        <footer class="tab-footer" id="footer-tab-fuel"></footer>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 4: Local Spike Alerts
+         ================================================================ -->
+    <section role="tabpanel" id="panel-alerts" aria-labelledby="tab-alerts" hidden="until-found">
+      <div class="panel-inner">
+        <div class="section-intro">
+          <div>
+            <span class="source-badge">KPDN PriceCatcher Automated Surveillance</span>
+            <h2 class="section-title">Local Staple Spike Alerts &amp; Data Hygiene Log</h2>
+            <p class="section-desc">
+              Recent 7-day district median prices benchmarked against the prior 30-day local baseline and national median using robust Modified Z-scores.
+              <span id="alerts-window-label" class="mono muted-text"></span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Summary Pills -->
+        <div class="alert-summary-strip" id="alert-summary-strip">
+          <div class="summary-pill"><span class="summary-pill-label">Total Alerts</span><strong class="tabular" id="sum-total">&mdash;</strong></div>
+          <div class="summary-pill pill-critical"><span class="summary-pill-label">Critical</span><strong class="tabular" id="sum-critical">&mdash;</strong></div>
+          <div class="summary-pill pill-high"><span class="summary-pill-label">High</span><strong class="tabular" id="sum-high">&mdash;</strong></div>
+          <div class="summary-pill pill-watch"><span class="summary-pill-label">Watch</span><strong class="tabular" id="sum-watch">&mdash;</strong></div>
+          <div class="summary-pill"><span class="summary-pill-label">Items Scanned</span><strong class="tabular" id="sum-items">&mdash;</strong></div>
+          <div class="summary-pill"><span class="summary-pill-label">Quarantined Outliers</span><strong class="tabular" id="sum-quarantined">&mdash;</strong></div>
+        </div>
+
+        <!-- Featured Critical/High Cards -->
+        <div id="featured-alerts-section">
+          <div class="archetype-header">
+            <h3 class="sub-heading">Priority Spike Callouts &amp; Cheapest Nearby Alternatives</h3>
+            <span class="muted-text">Highest-severity district alerts with actionable within-district premise savings</span>
+          </div>
+          <div class="featured-alerts-grid" id="featured-alerts-grid"></div>
+        </div>
+
+        <!-- Filter Bar + Alert Table -->
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3 class="card-title">All Active Local Spike Alerts</h3>
+              <p class="card-subtitle">Filter by severity, state, item group, or search text. Click headers to sort.</p>
+            </div>
+            <div class="control-row">
+              <div class="pill-group" role="group" aria-label="Severity filter" id="severity-filter-pills">
+                <button type="button" class="pill-btn active" data-severity="ALL" aria-pressed="true">All</button>
+                <button type="button" class="pill-btn" data-severity="CRITICAL" aria-pressed="false">Critical</button>
+                <button type="button" class="pill-btn" data-severity="HIGH" aria-pressed="false">High</button>
+                <button type="button" class="pill-btn" data-severity="WATCH" aria-pressed="false">Watch</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <label class="search-wrap filter-grow">
+              <span class="sr-only">Search alerts</span>
+              <input type="search" id="alert-search" class="input-control input-full" placeholder="Search item, district, state, or premise&hellip;">
+            </label>
+            <label class="inline-select-label">
+              <span class="sr-only">Filter alerts by state</span>
+              <select id="alert-state-filter" class="select-control">
+                <option value="ALL">All States &amp; FTs</option>
+              </select>
+            </label>
+            <label class="inline-select-label">
+              <span class="sr-only">Filter alerts by item group</span>
+              <select id="alert-group-filter" class="select-control">
+                <option value="ALL">All Item Groups</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="table-count-row" id="alert-table-count"></div>
+
+          <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="alert-table-caption">
+            <table id="alert-table" class="data-table">
+              <caption id="alert-table-caption" class="sr-only">Active local staple price spike alerts sorted by severity and deviation</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-type="text"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Item <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Severity <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">District / State <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Recent Median <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">vs. Baseline <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">vs. National <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Mod. Z <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Local Spread <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Cheapest Nearby <span class="sort-icon" aria-hidden="true"></span></button></th>
+                </tr>
+              </thead>
+              <tbody id="alert-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Collapsible Data Hygiene Log -->
+        <details class="card hygiene-details" id="quarantine-details">
+          <summary class="hygiene-summary">
+            <span class="hygiene-summary-title">
+              <strong>Data Hygiene: Quarantined Outliers Audit Log</strong>
+              <span class="muted-text" id="quarantine-summary-count">Extreme typo &amp; unit-mismatch entries excluded before computing metrics</span>
+            </span>
+            <span class="summary-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="hygiene-body">
+            <p class="card-subtitle">
+              Observations exceeding <code>&gt;4.0&times;</code> or falling below <code>&lt;0.2&times;</code> of the national item median are quarantined prior to basket indexing, store comparison, and spike detection.
+            </p>
+            <div class="table-wrapper table-compact-scroll" tabindex="0" role="region" aria-labelledby="quarantine-table-caption">
+              <table id="quarantine-table" class="data-table">
+                <caption id="quarantine-table-caption" class="sr-only">Sample of quarantined PriceCatcher outlier observations</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-type="text"><button type="button" commandfor="quarantine-table" command="--sort" aria-description="Sortable">Item <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="quarantine-table" command="--sort" aria-description="Sortable">Date <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="quarantine-table" command="--sort" aria-description="Sortable">Premise &amp; District <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="number" class="num"><button type="button" commandfor="quarantine-table" command="--sort" aria-description="Sortable">Reported RM <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="number" class="num"><button type="button" commandfor="quarantine-table" command="--sort" aria-description="Sortable">Nat. Median <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="number" class="num"><button type="button" commandfor="quarantine-table" command="--sort" aria-description="Sortable">Ratio <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="quarantine-table" command="--sort" aria-description="Sortable">Reason <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  </tr>
+                </thead>
+                <tbody id="quarantine-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <footer class="tab-footer" id="footer-tab-alerts"></footer>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <div class="footer-sources">
+        <strong>Data Sources:</strong>
+        Department of Statistics Malaysia (OpenDOSM) &middot; Ministry of Domestic Trade and Cost of Living (KPDN PriceCatcher) &middot; data.gov.my
+      </div>
+      <div class="footer-meta mono" id="global-vintage-footer">Snapshots auto-refreshed daily from official public APIs.</div>
+    </div>
+  </footer>
+</body>
+</html>

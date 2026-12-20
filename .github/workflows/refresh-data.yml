@@ -1,0 +1,66 @@
+name: Refresh Data
+
+on:
+  schedule:
+    # Daily at 06:00 UTC (14:00 MYT), after KPDN / DOSM 12:00 UTC publications
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "refresh-data"
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Build and commit live snapshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Run unit tests
+        run: uv run pytest -v
+
+      - name: Build analytics snapshots
+        run: uv run python -m mycol.build_snapshots
+
+      - name: Append anomaly digest to step summary
+        if: always()
+        run: |
+          if [ -f reports/anomaly_digest.md ]; then
+            cat reports/anomaly_digest.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No anomaly digest generated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Commit and push refreshed snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -d web/data ]; then
+            git add -A -- web/data/
+          fi
+          if [ -f reports/anomaly_digest.md ]; then
+            git add -- reports/anomaly_digest.md
+          fi
+
+          if [ -n "$(git status --porcelain -- web/data/ reports/anomaly_digest.md)" ]; then
+            git commit -m "chore(data): refresh live snapshots ($(date -u +%Y-%m-%d))"
+            git push
+          else
+            echo "No snapshot changes to commit."
+          fi
