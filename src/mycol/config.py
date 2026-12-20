@@ -13,6 +13,10 @@ OPENDOSM_API = "https://api.data.gov.my/opendosm"
 DATA_CATALOGUE_API = "https://api.data.gov.my/data-catalogue"
 PRICECATCHER_BASE = "https://storage.data.gov.my/pricecatcher"
 DOSM_STORAGE_BASE = "https://storage.dosm.gov.my"
+DOSM_DISTRICT_GEOJSON_URL = (
+    "https://raw.githubusercontent.com/dosm-malaysia/data-open/main/datasets/geodata/administrative_2_district.geojson"
+)
+SITE_URL = "https://panlymi.github.io/malaysia-cost-of-living-lab/"
 
 # 15 high-coverage Malaysian essential staples:
 # Standard Chicken 1kg, Grade B Eggs 30s, Cap Buruh Cooking Oil 5kg,

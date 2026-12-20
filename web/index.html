@@ -7,6 +7,7 @@
   <script>try{const s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
   <title>Malaysia Cost-of-Living Lab — OpenDOSM &amp; KPDN Analytics</title>
   <meta name="description" content="Editorial analytics dashboard tracking Malaysian grocery price dispersion, official DOSM CPI trends, BUDI 95 &amp; Diesel subsidy math, and local staple spike alerts.">
+  <link rel="alternate" type="application/rss+xml" title="Malaysia Cost-of-Living Spike Alerts" href="./alerts.xml">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e6b5e'/%3E%3Cpath d='M7 22V14h4v8H7zm7 0V9h4v13h-4zm7 0v-5h4v5h-4z' fill='%23f8f6f1'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,6 +41,13 @@
           <span class="freshness-dot" aria-hidden="true"></span>
           <span id="freshness-text">Loading snapshot&hellip;</span>
         </div>
+        <button type="button" id="share-view-btn" class="icon-btn btn-share" aria-label="Copy shareable link to current view" title="Copy shareable URL with current filters &amp; tab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <span class="share-label" id="share-view-label">Share View</span>
+        </button>
         <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch color theme" title="Toggle light/dark mode">
           <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
@@ -106,9 +114,9 @@
         <span class="kpi-label">Active Local Spike Alerts</span>
         <strong class="kpi-value tabular" id="kpi-alerts-total">&mdash;</strong>
         <span class="kpi-meta kpi-alert-pills" id="kpi-alerts-breakdown">
-          <span class="mini-dot critical"></span> &mdash; Crit &middot;
-          <span class="mini-dot high"></span> &mdash; High &middot;
-          <span class="mini-dot watch"></span> &mdash; Watch
+          <span class="kpi-chip"><span class="mini-dot critical" aria-hidden="true"></span>&mdash; Crit</span>
+          <span class="kpi-chip"><span class="mini-dot high" aria-hidden="true"></span>&mdash; High</span>
+          <span class="kpi-chip"><span class="mini-dot watch" aria-hidden="true"></span>&mdash; Watch</span>
         </span>
       </article>
     </section>
@@ -138,6 +146,122 @@
               Matched 15-staple district basket index (national median = 100) paired with household income, inequality, GDP per capita, and absolute poverty.
               <span id="grocery-window-label" class="mono muted-text"></span>
             </p>
+          </div>
+        </div>
+
+        <!-- 1. Official Malaysia District Choropleth Map (v2.0) -->
+        <div class="card" id="district-map-card">
+          <div class="card-header-flex">
+            <div>
+              <h3 class="card-title">Official Malaysia District Choropleth Map</h3>
+              <p class="card-subtitle">Click any district polygon to open its cheapest stores below. Scroll or drag to zoom; muted districts have no matched KPDN data.</p>
+            </div>
+            <div class="control-row map-controls-row">
+              <div class="pill-group" role="group" aria-label="Map zoom region" id="map-region-pills">
+                <button type="button" class="pill-btn active" data-map-region="all" aria-pressed="true">All Malaysia</button>
+                <button type="button" class="pill-btn" data-map-region="peninsular" aria-pressed="false">Peninsular</button>
+                <button type="button" class="pill-btn" data-map-region="east" aria-pressed="false">Sabah &amp; Sarawak</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-metric-bar">
+            <div class="pill-group" role="group" aria-label="Map choropleth metric" id="map-metric-pills">
+              <button type="button" class="pill-btn active" data-map-metric="basket_index" aria-pressed="true">Basket Index</button>
+              <button type="button" class="pill-btn" data-map-metric="residual_basket_index" aria-pressed="false">OLS Excess Residual</button>
+              <button type="button" class="pill-btn" data-map-metric="income_median_2024" aria-pressed="false">Median Income 2024</button>
+              <button type="button" class="pill-btn" data-map-metric="gini_2024" aria-pressed="false">Gini 2024</button>
+              <button type="button" class="pill-btn" data-map-metric="poverty_abs_2024" aria-pressed="false">Poverty % 2024</button>
+              <button type="button" class="pill-btn" data-map-metric="active_alert_count" aria-pressed="false">Spike Alerts</button>
+            </div>
+            <span class="map-selection-note muted-text" id="map-selection-bar">Select a district polygon to sync with Store Finder</span>
+          </div>
+
+          <div class="chart-box chart-map" id="chart-district-map" role="img" aria-label="Interactive choropleth map of Malaysian districts shaded by selected cost-of-living or macro indicator"></div>
+        </div>
+
+        <!-- 2. Cheapest Store in My District Basket Optimizer (v2.0) -->
+        <div class="card store-finder-card" id="store-finder-card">
+          <div class="card-header-flex">
+            <div>
+              <h3 class="card-title">Cheapest Store in My District</h3>
+              <p class="card-subtitle">
+                Build a custom staple basket and rank the top 5 lowest-cost outlets in your district.
+                <span id="store-window-label" class="mono muted-text"></span>
+              </p>
+            </div>
+            <div class="control-row store-finder-controls">
+              <label class="inline-select-label">
+                <span class="sr-only">Select district for cheapest store optimizer</span>
+                <select id="store-district-select" class="select-control select-wide"></select>
+              </label>
+              <div class="pill-group" role="group" aria-label="Basket item presets" id="store-preset-pills">
+                <button type="button" class="pill-btn active" data-preset="all" aria-pressed="true">All 15</button>
+                <button type="button" class="pill-btn" data-preset="fresh" aria-pressed="false">Fresh Market</button>
+                <button type="button" class="pill-btn" data-preset="pantry" aria-pressed="false">Dry &amp; Pantry</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="store-chips-wrap">
+            <div class="chip-group" role="group" aria-label="Basket staple items" id="store-item-chips"></div>
+            <p class="store-basket-summary mono muted-text" id="store-basket-summary">Loading district stores&hellip;</p>
+          </div>
+
+          <div id="store-finder-results" aria-live="polite"></div>
+        </div>
+
+        <!-- 3. Multivariate Spatial Regression & Simpson's Paradox (v2.0) -->
+        <div class="card" id="ols-regression-card" hidden>
+          <div class="card-header-flex">
+            <div>
+              <h3 class="card-title">Multivariate Spatial Regression &amp; Simpson&rsquo;s Paradox</h3>
+              <p class="card-subtitle">
+                Conditional basket-index model controlling jointly for East Malaysia geography, income, inequality, GDP, and poverty.
+                <code id="ols-formula" class="ols-formula-inline"></code>
+              </p>
+            </div>
+            <span class="source-badge" id="ols-se-type">HC3 Robust SEs</span>
+          </div>
+
+          <div class="ols-simpson-callout" id="ols-simpson-callout"></div>
+
+          <div class="stats-callout ols-stats-strip">
+            <div class="stat-chip"><span class="stat-chip-label">n</span><strong class="tabular" id="ols-n">&mdash;</strong></div>
+            <div class="stat-chip"><span class="stat-chip-label">R&sup2;</span><strong class="tabular" id="ols-r2">&mdash;</strong></div>
+            <div class="stat-chip"><span class="stat-chip-label">Adj. R&sup2;</span><strong class="tabular" id="ols-adj-r2">&mdash;</strong></div>
+            <div class="stat-chip"><span class="stat-chip-label">F-stat</span><strong class="tabular" id="ols-f">&mdash;</strong></div>
+            <div class="stat-chip"><span class="stat-chip-label">F p-value</span><strong class="tabular" id="ols-f-p">&mdash;</strong></div>
+            <span class="stats-note">Residual = Observed &minus; Predicted Basket Index</span>
+          </div>
+
+          <div class="ols-grid">
+            <div class="table-wrapper table-compact-scroll" tabindex="0" role="region" aria-labelledby="ols-coef-caption">
+              <table id="ols-coef-table" class="data-table ols-coef-table">
+                <caption id="ols-coef-caption" class="sr-only">Multivariate OLS regression coefficients with HC3 robust standard errors</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Term</th>
+                    <th scope="col" class="num">&beta;</th>
+                    <th scope="col" class="num">SE (HC3)</th>
+                    <th scope="col" class="num">t</th>
+                    <th scope="col" class="num">p</th>
+                  </tr>
+                </thead>
+                <tbody id="ols-coef-body"></tbody>
+              </table>
+            </div>
+
+            <div class="ols-residuals-wrap">
+              <div class="residual-col">
+                <h4 class="residual-heading crimson-text">Top 5 Overpriced vs. Model</h4>
+                <ul class="residual-list" id="ols-overpriced-list"></ul>
+              </div>
+              <div class="residual-col">
+                <h4 class="residual-heading emerald-text">Top 5 Underpriced vs. Model</h4>
+                <ul class="residual-list" id="ols-underpriced-list"></ul>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -238,6 +362,14 @@
                   <option value="ALL">All States &amp; FTs</option>
                 </select>
               </label>
+              <button type="button" id="export-district-csv" class="btn-export" title="Download visible sorted rows as CSV">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>Export CSV</span>
+              </button>
             </div>
           </div>
 
@@ -245,18 +377,20 @@
 
           <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="district-table-caption">
             <table id="district-table" class="data-table">
-              <caption id="district-table-caption" class="sr-only">District grocery basket index, estimated 15-item basket cost, and socio-economic benchmarks</caption>
+              <caption id="district-table-caption" class="sr-only">District grocery basket index, OLS residual, estimated 15-item basket cost, and socio-economic benchmarks</caption>
               <thead>
                 <tr>
                   <th scope="col" data-type="text"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">District <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="text"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">State <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Basket Index <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">OLS Residual <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Est. Basket (RM) <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Median Income <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Gini <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">GDP / Capita <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Poverty % <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Store Spread Saving <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Alerts <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="text"><button type="button" commandfor="district-table" command="--sort" aria-description="Sortable">Note <span class="sort-icon" aria-hidden="true"></span></button></th>
                 </tr>
               </thead>
@@ -295,6 +429,38 @@
             <p class="card-subtitle">Annotated with targeted fuel subsidy policy milestones (Sep 2025 BUDI 95 &amp; Jul 2026 East MY Diesel).</p>
           </div>
           <div class="chart-box chart-tall" id="chart-cpi-trend" role="img" aria-label="Line chart of national Headline, Core, Food, and Transport CPI series"></div>
+        </div>
+
+        <!-- East Malaysia Diesel → Transport CPI Event Study (v2.0) -->
+        <div class="card" id="diesel-event-study-card">
+          <div class="card-header-flex">
+            <div>
+              <h3 class="card-title">East Malaysia Diesel &rarr; Transport CPI Event Study</h3>
+              <p class="card-subtitle">Difference-in-Differences comparison tracking Transport CPI YoY (%) against retail diesel prices (RM/L) across policy reforms.</p>
+            </div>
+            <span class="muted-text mono" id="did-window-note"></span>
+          </div>
+
+          <div class="did-strip" id="event-did-strip">
+            <div class="did-chip">
+              <span class="did-label">Sabah Pre &rarr; Post</span>
+              <strong class="tabular" id="did-sabah-pre-post">&mdash;</strong>
+            </div>
+            <div class="did-chip did-chip-peak">
+              <span class="did-label">Sabah Peak YoY</span>
+              <strong class="tabular crimson-text" id="did-sabah-peak">&mdash;</strong>
+            </div>
+            <div class="did-chip">
+              <span class="did-label">Sabah vs. Pen. DiD</span>
+              <strong class="tabular" id="did-sabah-vs-pen">&mdash;</strong>
+            </div>
+            <div class="did-chip">
+              <span class="did-label">East MY vs. Pen. DiD</span>
+              <strong class="tabular" id="did-east-vs-pen">&mdash;</strong>
+            </div>
+          </div>
+
+          <div class="chart-box chart-event" id="chart-diesel-transport-event" role="img" aria-label="Dual-axis line chart showing East Malaysia and Peninsular Transport CPI YoY versus retail diesel prices"></div>
         </div>
 
         <div class="card">
@@ -424,6 +590,55 @@
               </select>
               <p class="field-hint" id="fuel-income-share-note">Select a district to view fuel spend as a share of median household income.</p>
             </div>
+
+            <!-- Commute-to-Liters Estimator (v2.0) -->
+            <details class="commute-details" id="commute-details" open>
+              <summary class="commute-summary">
+                <span>Commute-to-Liters Estimator</span>
+                <span class="summary-chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="commute-body">
+                <div class="form-field">
+                  <label for="commute-vehicle-select" class="field-label">Vehicle Preset</label>
+                  <select id="commute-vehicle-select" class="select-control select-full"></select>
+                </div>
+
+                <div class="commute-mini-grid">
+                  <label class="form-field">
+                    <span class="field-label">L / 100 km</span>
+                    <input type="number" id="commute-efficiency" class="input-control input-full mono" min="1" max="30" step="0.1" value="5.5">
+                  </label>
+                  <label class="form-field">
+                    <span class="field-label">Workdays / mo</span>
+                    <input type="number" id="commute-workdays" class="input-control input-full mono" min="1" max="30" step="1" value="22">
+                  </label>
+                  <label class="form-field">
+                    <span class="field-label">Weekend km / mo</span>
+                    <input type="number" id="commute-weekend-km" class="input-control input-full mono" min="0" max="1500" step="25" value="200">
+                  </label>
+                </div>
+
+                <div class="form-field">
+                  <div class="slider-label-row">
+                    <label for="commute-daily-km" class="field-label">Daily Round-Trip Commute</label>
+                    <output for="commute-daily-km" id="commute-daily-km-out" class="mono commute-km-out tabular">40 km / day</output>
+                  </div>
+                  <input type="range" id="commute-daily-km" class="range-input" min="0" max="200" step="5" value="40">
+                </div>
+
+                <div class="commute-output" aria-live="polite">
+                  <div class="commute-output-row">
+                    <div>
+                      <span class="result-label">Estimated Monthly Fuel</span>
+                      <strong class="mono tabular commute-est-val" id="commute-est-liters">&mdash;</strong>
+                      <span class="muted-text" id="commute-est-km"></span>
+                    </div>
+                    <button type="button" id="commute-apply-btn" class="btn-primary-sm">Apply to Calculator</button>
+                  </div>
+                  <p class="field-hint" id="commute-cap-note"></p>
+                </div>
+              </div>
+            </details>
           </div>
 
           <div class="fuel-results-col">
@@ -504,10 +719,18 @@
             <span class="source-badge">KPDN PriceCatcher Automated Surveillance</span>
             <h2 class="section-title">Local Staple Spike Alerts &amp; Data Hygiene Log</h2>
             <p class="section-desc">
-              Recent 7-day district median prices benchmarked against the prior 30-day local baseline and national median using robust Modified Z-scores.
+              Recent 7-day district median prices benchmarked against the prior 30-day local baseline, prior-year seasonality, and national median using robust Modified Z-scores.
               <span id="alerts-window-label" class="mono muted-text"></span>
             </p>
           </div>
+          <a class="rss-pill" href="./alerts.xml" target="_blank" rel="noopener" title="Subscribe to automated RSS spike alert feed">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 11a9 9 0 0 1 9 9"/>
+              <path d="M4 4a16 16 0 0 1 16 16"/>
+              <circle cx="5" cy="19" r="1"/>
+            </svg>
+            <span>RSS Feed (alerts.xml)</span>
+          </a>
         </div>
 
         <!-- Summary Pills -->
@@ -516,6 +739,8 @@
           <div class="summary-pill pill-critical"><span class="summary-pill-label">Critical</span><strong class="tabular" id="sum-critical">&mdash;</strong></div>
           <div class="summary-pill pill-high"><span class="summary-pill-label">High</span><strong class="tabular" id="sum-high">&mdash;</strong></div>
           <div class="summary-pill pill-watch"><span class="summary-pill-label">Watch</span><strong class="tabular" id="sum-watch">&mdash;</strong></div>
+          <div class="summary-pill pill-abnormal"><span class="summary-pill-label">Abnormal Shocks</span><strong class="tabular" id="sum-abnormal">&mdash;</strong></div>
+          <div class="summary-pill pill-monsoon"><span class="summary-pill-label">Monsoon Seasonal</span><strong class="tabular" id="sum-monsoon">&mdash;</strong></div>
           <div class="summary-pill"><span class="summary-pill-label">Items Scanned</span><strong class="tabular" id="sum-items">&mdash;</strong></div>
           <div class="summary-pill"><span class="summary-pill-label">Quarantined Outliers</span><strong class="tabular" id="sum-quarantined">&mdash;</strong></div>
         </div>
@@ -534,15 +759,28 @@
           <div class="card-header-flex">
             <div>
               <h3 class="card-title">All Active Local Spike Alerts</h3>
-              <p class="card-subtitle">Filter by severity, state, item group, or search text. Click headers to sort.</p>
+              <p class="card-subtitle">Filter by severity, seasonality, state, item group, or search text. Click headers to sort.</p>
             </div>
-            <div class="control-row">
+            <div class="control-row filter-controls-wrap">
               <div class="pill-group" role="group" aria-label="Severity filter" id="severity-filter-pills">
                 <button type="button" class="pill-btn active" data-severity="ALL" aria-pressed="true">All</button>
                 <button type="button" class="pill-btn" data-severity="CRITICAL" aria-pressed="false">Critical</button>
                 <button type="button" class="pill-btn" data-severity="HIGH" aria-pressed="false">High</button>
                 <button type="button" class="pill-btn" data-severity="WATCH" aria-pressed="false">Watch</button>
               </div>
+              <div class="pill-group" role="group" aria-label="Seasonality filter" id="seasonality-filter-pills">
+                <button type="button" class="pill-btn active" data-seasonality="ALL" aria-pressed="true">All</button>
+                <button type="button" class="pill-btn" data-seasonality="ABNORMAL_SHOCK" aria-pressed="false">Abnormal Shock</button>
+                <button type="button" class="pill-btn" data-seasonality="MONSOON_SEASONAL" aria-pressed="false">Monsoon Seasonal</button>
+              </div>
+              <button type="button" id="export-alerts-csv" class="btn-export" title="Download visible sorted alerts as CSV">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>Export CSV</span>
+              </button>
             </div>
           </div>
 
@@ -569,14 +807,17 @@
 
           <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="alert-table-caption">
             <table id="alert-table" class="data-table">
-              <caption id="alert-table-caption" class="sr-only">Active local staple price spike alerts sorted by severity and deviation</caption>
+              <caption id="alert-table-caption" class="sr-only">Active local staple price spike alerts sorted by severity, seasonality, and deviation</caption>
               <thead>
                 <tr>
                   <th scope="col" data-type="text"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Item <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="text"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Severity <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="text"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Seasonality <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="text"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">District / State <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Recent Median <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">vs. Baseline <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable"><span id="th-prior-year-label">vs. Dec 2025</span> <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Excess vs. Seasonal <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">vs. National <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Mod. Z <span class="sort-icon" aria-hidden="true"></span></button></th>
                   <th scope="col" data-type="number" class="num"><button type="button" commandfor="alert-table" command="--sort" aria-description="Sortable">Local Spread <span class="sort-icon" aria-hidden="true"></span></button></th>

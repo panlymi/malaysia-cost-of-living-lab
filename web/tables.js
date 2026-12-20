@@ -106,6 +106,18 @@ export function fmtSignedPct(v, decimals = 1) {
   return `${sign}${v.toFixed(decimals)}%`;
 }
 
+export function fmtSignedNum(v, decimals = 1) {
+  if (!isFiniteNum(v)) return '—';
+  const sign = v > 0 ? '+' : v < 0 ? '−' : '';
+  return `${sign}${Math.abs(v).toFixed(decimals)}`;
+}
+
+export function fmtSignedPp(v, decimals = 1) {
+  if (!isFiniteNum(v)) return '—';
+  const sign = v > 0 ? '+' : v < 0 ? '−' : '';
+  return `${sign}${Math.abs(v).toFixed(decimals)} pp`;
+}
+
 export function fmtPValue(p) {
   if (!isFiniteNum(p)) return '—';
   if (p < 0.001) return '<0.001';
@@ -307,4 +319,69 @@ export function renderEmptyRow(tbody, colSpan, message) {
       el('td', { colspan: String(colSpan) }, [message]),
     ])
   );
+}
+
+/* ==========================================================================
+   RFC-4180 CSV Export Utility
+   ========================================================================== */
+function csvEscape(value) {
+  const str = value === null || value === undefined ? '' : String(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replaceAll('"', '""')}"`;
+  }
+  return str;
+}
+
+function getHeaderLabel(th) {
+  const btn = th.querySelector('button');
+  return (btn ? btn.textContent : th.textContent).replace(/[↕↑↓]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function getCellExportText(cell) {
+  if (!cell) return '';
+  if (cell.dataset && cell.dataset.csv !== undefined) {
+    return cell.dataset.csv;
+  }
+  return cell.textContent.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Export currently visible, non-empty rows of a table (respecting active filters
+ * and current sorted DOM order) to an RFC-4180 UTF-8 CSV download.
+ * Returns the number of exported data rows.
+ */
+export function exportVisibleTableToCsv(tableId, filename = 'export.csv') {
+  const table = document.getElementById(tableId);
+  if (!table) return 0;
+
+  const headers = Array.from(table.querySelectorAll('thead th')).map(getHeaderLabel);
+  const tbody = table.querySelector('tbody');
+  if (!tbody) return 0;
+
+  const rows = Array.from(tbody.querySelectorAll('tr')).filter((row) => {
+    if (row.classList.contains('empty-row')) return false;
+    if (row.hidden) return false;
+    const style = window.getComputedStyle(row);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  });
+
+  const lines = [headers.map(csvEscape).join(',')];
+  for (const row of rows) {
+    const cells = Array.from(row.children).map(getCellExportText);
+    lines.push(cells.map(csvEscape).join(','));
+  }
+
+  const csvBody = `\uFEFF${lines.join('\r\n')}\r\n`;
+  const blob = new Blob([csvBody], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  return rows.length;
 }

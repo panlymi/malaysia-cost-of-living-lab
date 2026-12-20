@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import math
+import urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from email.utils import format_datetime
 from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from mycol.analytics import format_location
+from mycol.config import SITE_URL
 
 STAPLE_GROUPS: tuple[str, ...] = (
     "BARANGAN SEGAR",
@@ -56,6 +62,22 @@ def _classify_severity(
     return None
 
 
+def _shift_date_minus_one_year(ts: pd.Timestamp) -> pd.Timestamp:
+    """Shift a timestamp back exactly one calendar year, clamping Feb 29 to Feb 28."""
+    try:
+        return ts.replace(year=ts.year - 1)
+    except ValueError:
+        return ts.replace(year=ts.year - 1, month=2, day=28)
+
+
+def _seasonality_label(flag: str | None) -> str:
+    if flag == "MONSOON_SEASONAL":
+        return "Monsoon Seasonal"
+    if flag == "ABNORMAL_SHOCK":
+        return "Abnormal Shock"
+    return "No Prior Year"
+
+
 def detect_anomalies(
     clean_prices_df: pd.DataFrame,
     items_df: pd.DataFrame,
@@ -63,6 +85,7 @@ def detect_anomalies(
     quarantined_samples: list[dict[str, Any]] | None = None,
     quarantined_count: int = 0,
     *,
+    prior_year_prices: pd.DataFrame | None = None,
     top_n_items: int = 60,
     recent_days: int = 7,
     baseline_days: int = 30,
@@ -75,15 +98,25 @@ def detect_anomalies(
 
     Uses a cross-district Modified Z-score with a 5% national-median MAD floor so sticky or
     price-controlled staples never divide by zero or trigger on tiny tick movements.
+    When ``prior_year_prices`` is provided, classifies each alert as ``MONSOON_SEASONAL``,
+    ``ABNORMAL_SHOCK``, or ``NO_PRIOR_BENCHMARK`` against the year-ago calendar window.
     """
     ts = generated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     q_samples = list(quarantined_samples) if quarantined_samples is not None else []
+    empty_py_window = {
+        "recent_start": "",
+        "recent_end": "",
+        "baseline_start": "",
+        "baseline_end": "",
+        "available": False,
+    }
 
     if clean_prices_df.empty:
         return {
             "generated_at": ts,
             "recent_window": {"start": "", "end": "", "days": recent_days},
             "baseline_window": {"start": "", "end": "", "days": baseline_days},
+            "prior_year_window": empty_py_window,
             "summary": {
                 "total_alerts": 0,
                 "critical": 0,
@@ -92,6 +125,9 @@ def detect_anomalies(
                 "items_scanned": 0,
                 "districts_scanned": 0,
                 "quarantined_count": int(quarantined_count),
+                "monsoon_seasonal": 0,
+                "abnormal_shock": 0,
+                "no_prior_benchmark": 0,
             },
             "alerts": [],
             "quarantined_samples": q_samples,
@@ -101,6 +137,18 @@ def detect_anomalies(
     recent_start = max_date - pd.Timedelta(days=recent_days - 1)
     baseline_end = recent_start - pd.Timedelta(days=1)
     baseline_start = baseline_end - pd.Timedelta(days=baseline_days - 1)
+
+    py_recent_start = _shift_date_minus_one_year(recent_start)
+    py_recent_end = _shift_date_minus_one_year(max_date)
+    py_base_start = _shift_date_minus_one_year(baseline_start)
+    py_base_end = _shift_date_minus_one_year(baseline_end)
+    prior_year_window = {
+        "recent_start": py_recent_start.strftime("%Y-%m-%d"),
+        "recent_end": py_recent_end.strftime("%Y-%m-%d"),
+        "baseline_start": py_base_start.strftime("%Y-%m-%d"),
+        "baseline_end": py_base_end.strftime("%Y-%m-%d"),
+        "available": False,
+    }
 
     # Scope to top N most widely observed staple items.
     staple_codes = set(
@@ -125,6 +173,7 @@ def detect_anomalies(
                 "end": baseline_end.strftime("%Y-%m-%d"),
                 "days": baseline_days,
             },
+            "prior_year_window": prior_year_window,
             "summary": {
                 "total_alerts": 0,
                 "critical": 0,
@@ -133,6 +182,9 @@ def detect_anomalies(
                 "items_scanned": 0,
                 "districts_scanned": 0,
                 "quarantined_count": int(quarantined_count),
+                "monsoon_seasonal": 0,
+                "abnormal_shock": 0,
+                "no_prior_benchmark": 0,
             },
             "alerts": [],
             "quarantined_samples": q_samples,
@@ -230,6 +282,39 @@ def detect_anomalies(
         if sev is not None:
             triggered_rows.append((sev, row, nat_med, pct_vs_base, pct_vs_nat, mod_z))
 
+    # Compute prior-year medians for YoY seasonality classification when supplied.
+    py_rec_map: dict[tuple[int, str, str], float] = {}
+    py_base_map: dict[tuple[int, str, str], float] = {}
+    if prior_year_prices is not None and not prior_year_prices.empty:
+        py_df = prior_year_prices.copy()
+        py_df["date"] = pd.to_datetime(py_df["date"], errors="coerce")
+        py_scoped = py_df[
+            (py_df["date"] >= py_base_start)
+            & (py_df["date"] <= py_recent_end)
+            & (py_df["item_code"].isin(top_items))
+        ]
+        if not py_scoped.empty:
+            prior_year_window["available"] = True
+            if triggered_rows:
+                alert_item_codes = {int(r.item_code) for _, r, *_ in triggered_rows}
+                py_alert = py_scoped[py_scoped["item_code"].isin(alert_item_codes)].merge(
+                    premises_df[["premise_code", "od_state", "od_district"]].drop_duplicates("premise_code"),
+                    on="premise_code",
+                    how="inner",
+                )
+                py_rec_sub = py_alert[
+                    (py_alert["date"] >= py_recent_start) & (py_alert["date"] <= py_recent_end)
+                ]
+                py_base_sub = py_alert[
+                    (py_alert["date"] >= py_base_start) & (py_alert["date"] <= py_base_end)
+                ]
+                for key, val in py_rec_sub.groupby(["item_code", "od_state", "od_district"], observed=True)["price"].median().items():
+                    if pd.notna(val) and float(val) > 0:
+                        py_rec_map[(int(key[0]), _clean_str(key[1]), _clean_str(key[2]))] = float(val)
+                for key, val in py_base_sub.groupby(["item_code", "od_state", "od_district"], observed=True)["price"].median().items():
+                    if pd.notna(val) and float(val) > 0:
+                        py_base_map[(int(key[0]), _clean_str(key[1]), _clean_str(key[2]))] = float(val)
+
     if triggered_rows:
         alert_keys = pd.DataFrame(
             [(int(r.item_code), r.od_state, r.od_district) for _, r, *_ in triggered_rows],
@@ -276,6 +361,26 @@ def detect_anomalies(
                     "local_spread_pct": None,
                 },
             )
+            py_rec = py_rec_map.get((code_i, st, dist))
+            py_base = py_base_map.get((code_i, st, dist))
+            py_seasonal: float | None = None
+            excess_above: float | None = None
+            if py_rec is not None and py_base is not None and py_base > 0:
+                py_seasonal = 100.0 * (py_rec / py_base - 1.0)
+                excess_above = pct_vs_base - py_seasonal
+                if py_seasonal >= 10.0 and excess_above < 8.0:
+                    seasonality_flag = "MONSOON_SEASONAL"
+                else:
+                    seasonality_flag = "ABNORMAL_SHOCK"
+            else:
+                seasonality_flag = "NO_PRIOR_BENCHMARK"
+
+            pct_vs_py = (
+                100.0 * (float(row.recent_median_rm) / py_rec - 1.0)
+                if py_rec is not None and py_rec > 0
+                else None
+            )
+
             alerts.append(
                 {
                     "severity": sev,
@@ -286,6 +391,7 @@ def detect_anomalies(
                     "item_category": _clean_str(meta["item_category"]) if meta is not None else "",
                     "state": st,
                     "district": dist,
+                    "display_location": format_location(st, dist),
                     "n_premises_recent": int(row.n_premises_recent),
                     "n_obs_recent": int(row.n_obs_recent),
                     "recent_median_rm": _clean_float(row.recent_median_rm, 2),
@@ -294,6 +400,11 @@ def detect_anomalies(
                     "pct_vs_baseline": _clean_float(pct_vs_base, 2),
                     "pct_vs_national": _clean_float(pct_vs_nat, 2),
                     "modified_z": _clean_float(mod_z, 2),
+                    "prior_year_recent_median_rm": _clean_float(py_rec, 2),
+                    "prior_year_seasonal_pct": _clean_float(py_seasonal, 2),
+                    "pct_vs_prior_year": _clean_float(pct_vs_py, 2),
+                    "excess_above_seasonal_pct": _clean_float(excess_above, 2),
+                    "seasonality_flag": seasonality_flag,
                     **local_info,
                 }
             )
@@ -312,6 +423,9 @@ def detect_anomalies(
     crit_n = sum(1 for a in alerts if a["severity"] == "CRITICAL")
     high_n = sum(1 for a in alerts if a["severity"] == "HIGH")
     watch_n = sum(1 for a in alerts if a["severity"] == "WATCH")
+    monsoon_n = sum(1 for a in alerts if a["seasonality_flag"] == "MONSOON_SEASONAL")
+    shock_n = sum(1 for a in alerts if a["seasonality_flag"] == "ABNORMAL_SHOCK")
+    no_prior_n = sum(1 for a in alerts if a["seasonality_flag"] == "NO_PRIOR_BENCHMARK")
 
     return {
         "generated_at": ts,
@@ -325,6 +439,7 @@ def detect_anomalies(
             "end": baseline_end.strftime("%Y-%m-%d"),
             "days": baseline_days,
         },
+        "prior_year_window": prior_year_window,
         "summary": {
             "total_alerts": len(alerts),
             "critical": crit_n,
@@ -333,6 +448,9 @@ def detect_anomalies(
             "items_scanned": len(top_items),
             "districts_scanned": districts_scanned,
             "quarantined_count": int(quarantined_count),
+            "monsoon_seasonal": monsoon_n,
+            "abnormal_shock": shock_n,
+            "no_prior_benchmark": no_prior_n,
         },
         "alerts": alerts,
         "quarantined_samples": q_samples,
@@ -350,23 +468,43 @@ def format_anomaly_digest(anomalies_payload: dict[str, Any], *, max_rows: int = 
     bw = anomalies_payload["baseline_window"]
     alerts = anomalies_payload["alerts"]
 
+    pyw = anomalies_payload.get("prior_year_window") or {}
     lines = [
         "# Staple Price-Spike Anomaly Digest",
         "",
         f"- **Generated:** `{anomalies_payload['generated_at']}`",
         f"- **Recent window ({rw['days']}d):** `{rw['start']}` to `{rw['end']}`",
         f"- **Baseline window ({bw['days']}d):** `{bw['start']}` to `{bw['end']}`",
-        f"- **Scope:** {s['items_scanned']} staple items across {s['districts_scanned']} canonical districts",
-        f"- **Outliers quarantined (full panel):** {s['quarantined_count']:,}",
-        "",
-        "| Severity | Count |",
-        "| --- | ---: |",
-        f"| **CRITICAL** | {s['critical']} |",
-        f"| **HIGH** | {s['high']} |",
-        f"| **WATCH** | {s['watch']} |",
-        f"| **Total Alerts** | **{s['total_alerts']}** |",
-        "",
     ]
+    if pyw.get("available"):
+        lines.append(
+            f"- **Prior-year benchmark:** `{pyw['recent_start']}` to `{pyw['recent_end']}` vs `{pyw['baseline_start']}` to `{pyw['baseline_end']}`"
+        )
+    lines.extend(
+        [
+            f"- **Scope:** {s['items_scanned']} staple items across {s['districts_scanned']} canonical districts",
+            f"- **Outliers quarantined (full panel):** {s['quarantined_count']:,}",
+            "",
+            "| Severity | Count |",
+            "| --- | ---: |",
+            f"| **CRITICAL** | {s['critical']} |",
+            f"| **HIGH** | {s['high']} |",
+            f"| **WATCH** | {s['watch']} |",
+            f"| **Total Alerts** | **{s['total_alerts']}** |",
+            "",
+        ]
+    )
+    if "abnormal_shock" in s:
+        lines.extend(
+            [
+                "| Seasonality Classification | Count |",
+                "| --- | ---: |",
+                f"| **Abnormal Shock** | {s['abnormal_shock']} |",
+                f"| **Monsoon Seasonal** | {s['monsoon_seasonal']} |",
+                f"| **No Prior Year Benchmark** | {s['no_prior_benchmark']} |",
+                "",
+            ]
+        )
 
     if not alerts:
         lines.append("_No district-level staple anomalies met alert thresholds in this window._")
@@ -378,8 +516,8 @@ def format_anomaly_digest(anomalies_payload: dict[str, Any], *, max_rows: int = 
         [
             f"## Top {len(shown)} Alerts (of {len(alerts)})",
             "",
-            "| Severity | Item | Unit | District | Recent (RM) | Base (RM) | vs Base | vs Nat | Mod Z | Local Spread | Cheapest Premise |",
-            "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+            "| Severity | Item | Unit | Location | Recent (RM) | Base (RM) | vs Base | vs Nat | Mod Z | Seasonality | Local Spread | Cheapest Premise |",
+            "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |",
         ]
     )
     for a in shown:
@@ -389,16 +527,19 @@ def format_anomaly_digest(anomalies_payload: dict[str, Any], *, max_rows: int = 
             if a["cheapest_local_price_rm"] is not None
             else _md_escape(a["cheapest_local_premise"])
         )
+        loc = a.get("display_location") or format_location(a["state"], a["district"])
+        seas_lbl = _seasonality_label(a.get("seasonality_flag"))
         lines.append(
             f"| **{a['severity']}** "
             f"| {_md_escape(a['item'])} "
             f"| {_md_escape(a['unit'])} "
-            f"| {_md_escape(a['district'])}, {_md_escape(a['state'])} "
+            f"| {_md_escape(loc)} "
             f"| {a['recent_median_rm']:.2f} "
             f"| {a['baseline_median_rm']:.2f} "
             f"| +{a['pct_vs_baseline']:.1f}% "
             f"| {a['pct_vs_national']:+.1f}% "
             f"| {a['modified_z']:+.2f} "
+            f"| {seas_lbl} "
             f"| {spread} "
             f"| {cheap_p} |"
         )
@@ -408,3 +549,93 @@ def format_anomaly_digest(anomalies_payload: dict[str, Any], *, max_rows: int = 
     )
     lines.append("")
     return "\n".join(lines)
+
+
+def _parse_utc_timestamp(raw_ts: str | None) -> datetime:
+    if raw_ts:
+        try:
+            dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+            return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return datetime.now(timezone.utc)
+
+
+def build_rss_feed(
+    anomalies_payload: dict[str, Any],
+    site_url: str = SITE_URL,
+    *,
+    max_items: int = 50,
+) -> str:
+    """Emit a valid RSS 2.0 XML feed for the top CRITICAL & HIGH staple spike alerts."""
+    base_url = site_url if site_url.endswith("/") else f"{site_url}/"
+    pub_dt = _parse_utc_timestamp(anomalies_payload.get("generated_at"))
+    pub_rfc2822 = format_datetime(pub_dt, usegmt=True)
+    rw = anomalies_payload.get("recent_window") or {}
+    recent_end = str(rw.get("end") or pub_dt.strftime("%Y-%m-%d"))
+
+    ET.register_namespace("atom", "http://www.w3.org/2005/Atom")
+    rss = ET.Element("rss", {"version": "2.0"})
+    channel = ET.SubElement(rss, "channel")
+
+    ET.SubElement(channel, "title").text = "Malaysia Cost-of-Living Lab — Staple Price Spike Alerts"
+    ET.SubElement(channel, "link").text = f"{base_url}?tab=alerts"
+    ET.SubElement(channel, "description").text = (
+        "Automated district-level CRITICAL and HIGH staple price-spike alerts derived from KPDN PriceCatcher retail spot prices."
+    )
+    ET.SubElement(channel, "language").text = "en-MY"
+    ET.SubElement(channel, "lastBuildDate").text = pub_rfc2822
+    ET.SubElement(
+        channel,
+        "{http://www.w3.org/2005/Atom}link",
+        {"href": f"{base_url}alerts.xml", "rel": "self", "type": "application/rss+xml"},
+    )
+
+    alerts = [
+        a for a in anomalies_payload.get("alerts", []) if a.get("severity") in {"CRITICAL", "HIGH"}
+    ][:max_items]
+
+    for a in alerts:
+        item_el = ET.SubElement(channel, "item")
+        loc = a.get("display_location") or format_location(a.get("state", ""), a.get("district", ""))
+        seas_lbl = _seasonality_label(a.get("seasonality_flag"))
+        pct_base = a.get("pct_vs_baseline")
+        pct_nat = a.get("pct_vs_national")
+        pct_base_str = f"{pct_base:+.1f}%" if pct_base is not None else "n/a"
+        pct_nat_str = f"{pct_nat:+.1f}%" if pct_nat is not None else "n/a"
+
+        ET.SubElement(item_el, "title").text = (
+            f"[{a['severity']}] {a['item']} — {loc} ({pct_base_str} vs 30d base, {seas_lbl})"
+        )
+        state_q = urllib.parse.quote(str(a.get("state", "")))
+        ET.SubElement(item_el, "link").text = f"{base_url}?tab=alerts&state={state_q}"
+
+        guid_el = ET.SubElement(item_el, "guid", {"isPermaLink": "false"})
+        guid_el.text = f"mycol:{recent_end}:{a['item_code']}:{a['state']}:{a['district']}:{a['severity']}"
+
+        ET.SubElement(item_el, "pubDate").text = pub_rfc2822
+        ET.SubElement(item_el, "category").text = str(a["severity"])
+        ET.SubElement(item_el, "category").text = seas_lbl
+
+        parts = [
+            f"Recent 7d median: RM {a['recent_median_rm']:.2f} ({a.get('unit', '')})",
+            f"30d baseline: RM {a['baseline_median_rm']:.2f} ({pct_base_str})",
+            f"National 7d median: RM {a['national_median_rm']:.2f} ({pct_nat_str})",
+            f"Modified Z-score: {a['modified_z']:+.2f}",
+            f"Seasonality: {seas_lbl}",
+        ]
+        if a.get("pct_vs_prior_year") is not None:
+            parts.append(f"vs prior year: {a['pct_vs_prior_year']:+.1f}%")
+        if a.get("excess_above_seasonal_pct") is not None:
+            parts.append(f"Excess above seasonal: {a['excess_above_seasonal_pct']:+.1f} pp")
+        if a.get("cheapest_local_premise"):
+            cheap_p = (
+                f"RM {a['cheapest_local_price_rm']:.2f}"
+                if a.get("cheapest_local_price_rm") is not None
+                else ""
+            )
+            parts.append(f"Cheapest local premise: {a['cheapest_local_premise']} ({cheap_p})")
+        ET.SubElement(item_el, "description").text = " | ".join(parts)
+
+    ET.indent(rss, space="  ")
+    return ET.tostring(rss, encoding="unicode", xml_declaration=True) + "\n"

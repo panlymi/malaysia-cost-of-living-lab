@@ -15,24 +15,31 @@ import {
   fmtRM,
   fmtPct,
   fmtSignedPct,
+  fmtSignedNum,
+  fmtSignedPp,
   fmtPValue,
   fmtDate,
   fmtShortMonth,
   isFiniteNum,
   initSortableTable,
+  applyTableLabels,
   reapplyCurrentSort,
   renderEmptyRow,
+  exportVisibleTableToCsv,
 } from './tables.js';
 
 import {
   registerChartRetheme,
   rethemeAllCharts,
   resizeChartsInPanel,
+  registerMalaysiaDistrictsMap,
+  renderDistrictChoropleth,
   renderMacroScatter,
   renderFormatIndexChart,
   renderItemFormatChart,
   renderItemStateChart,
   renderCpiTrendChart,
+  renderDieselTransportEventChart,
   renderCpiDivisionsChart,
   renderCpiStatesChart,
   renderCpiStateTrendChart,
@@ -40,6 +47,7 @@ import {
 } from './charts.js';
 
 import { initFuelCalculator } from './fuel-calc.js';
+import { initStoreFinder } from './store-finder.js';
 
 const STORAGE_KEY = 'color-scheme';
 const TAB_IDS = ['tab-grocery', 'tab-cpi', 'tab-fuel', 'tab-alerts'];
@@ -55,6 +63,21 @@ const TAB_TO_HASH = {
   'tab-fuel': 'fuel',
   'tab-alerts': 'alerts',
 };
+const VALID_METRICS = new Set([
+  'basket_index',
+  'residual_basket_index',
+  'income_median_2024',
+  'gini_2024',
+  'poverty_abs_2024',
+  'active_alert_count',
+  'gdp_per_capita_2020_rm',
+]);
+const VALID_MAP_REGIONS = new Set(['all', 'peninsular', 'east']);
+const VALID_SEVERITIES = new Set(['ALL', 'CRITICAL', 'HIGH', 'WATCH']);
+const VALID_SEASONALITIES = new Set(['ALL', 'ABNORMAL_SHOCK', 'MONSOON_SEASONAL']);
+const VALID_FUELS = new Set(['ron95', 'diesel']);
+const VALID_FUEL_REGIONS = new Set(['peninsular', 'east']);
+const VALID_SCENARIOS = new Set(['live', 'launch', 'custom']);
 
 const appState = {
   data: {
@@ -64,7 +87,14 @@ const appState = {
     cpiMacro: null,
     fuelSubsidy: null,
     anomalies: null,
+    storeOptimizer: null,
+    geojson: null,
   },
+  geojsonReady: false,
+  activeTab: 'grocery',
+  mapRegion: 'all',
+  mapMetric: 'basket_index',
+  selectedDistrictMapKey: null,
   macroMetric: 'income_median_2024',
   macroStateFilter: 'ALL',
   selectedItemCode: null,
@@ -72,13 +102,191 @@ const appState = {
   districtTableState: 'ALL',
   cpiMode: 'yoy',
   selectedCpiState: null,
+  fuelInitialState: { fuelType: 'ron95', region: 'peninsular', scenario: 'live', monthlyLiters: 200 },
   alertSeverity: 'ALL',
+  alertSeasonality: 'ALL',
   alertState: 'ALL',
   alertGroup: 'ALL',
   alertSearch: '',
   fuelCalcHandle: null,
-  bound: { tab1: false, tab2: false, tab4: false },
+  storeFinderHandle: null,
+  bound: { tab1: false, tab2: false, tab4: false, share: false },
 };
+
+/* ==========================================================================
+   0. Shareable URL State Persistence
+   ========================================================================== */
+function readInitialUrlState() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const hashTab = window.location.hash.replace(/^#/, '').toLowerCase();
+    const tabParam = (params.get('tab') || hashTab || '').toLowerCase();
+    if (HASH_TO_TAB[tabParam]) appState.activeTab = tabParam;
+
+    const metricParam = params.get('metric');
+    if (metricParam && VALID_METRICS.has(metricParam)) {
+      if (metricParam !== 'gdp_per_capita_2020_rm') appState.mapMetric = metricParam;
+      if (
+        ['income_median_2024', 'gini_2024', 'gdp_per_capita_2020_rm', 'poverty_abs_2024'].includes(
+          metricParam
+        )
+      ) {
+        appState.macroMetric = metricParam;
+      }
+    }
+
+    const districtParam = params.get('district');
+    if (districtParam) appState.selectedDistrictMapKey = districtParam;
+
+    const stateParam = params.get('state');
+    if (stateParam) {
+      appState.macroStateFilter = stateParam;
+      appState.districtTableState = stateParam;
+      appState.alertState = stateParam;
+    }
+
+    const fuelParam = params.get('fuel');
+    if (fuelParam && VALID_FUELS.has(fuelParam)) {
+      appState.fuelInitialState.fuelType = fuelParam;
+    }
+    const regionParam = params.get('region');
+    if (regionParam && VALID_FUEL_REGIONS.has(regionParam)) {
+      appState.fuelInitialState.region = regionParam;
+    }
+    const litersParam = params.get('liters');
+    if (litersParam !== null && litersParam !== '') {
+      const parsedL = Number(litersParam);
+      if (Number.isFinite(parsedL) && parsedL >= 0 && parsedL <= 600) {
+        appState.fuelInitialState.monthlyLiters = parsedL;
+      }
+    }
+    const scenarioParam = params.get('scenario');
+    if (scenarioParam && VALID_SCENARIOS.has(scenarioParam)) {
+      appState.fuelInitialState.scenario = scenarioParam;
+    }
+
+    const sevParam = (params.get('severity') || '').toUpperCase();
+    if (sevParam && VALID_SEVERITIES.has(sevParam)) appState.alertSeverity = sevParam;
+
+    const seasParam = (params.get('seasonality') || '').toUpperCase();
+    if (seasParam && VALID_SEASONALITIES.has(seasParam)) appState.alertSeasonality = seasParam;
+  } catch {
+    // Ignore malformed query strings
+  }
+}
+
+function syncUrlState() {
+  try {
+    const params = new URLSearchParams();
+    if (appState.activeTab && appState.activeTab !== 'grocery') {
+      params.set('tab', appState.activeTab);
+    }
+    if (appState.mapMetric && appState.mapMetric !== 'basket_index') {
+      params.set('metric', appState.mapMetric);
+    }
+    if (appState.selectedDistrictMapKey) {
+      params.set('district', appState.selectedDistrictMapKey);
+    }
+    const activeState =
+      appState.activeTab === 'alerts'
+        ? appState.alertState
+        : appState.macroStateFilter !== 'ALL'
+          ? appState.macroStateFilter
+          : appState.districtTableState;
+    if (activeState && activeState !== 'ALL') {
+      params.set('state', activeState);
+    }
+
+    const fuelState = appState.fuelCalcHandle?.getState?.() || appState.fuelInitialState;
+    if (fuelState) {
+      if (fuelState.fuelType && fuelState.fuelType !== 'ron95') params.set('fuel', fuelState.fuelType);
+      if (fuelState.region && fuelState.region !== 'peninsular') params.set('region', fuelState.region);
+      if (isFiniteNum(fuelState.monthlyLiters) && fuelState.monthlyLiters !== 200) {
+        params.set('liters', String(Math.round(fuelState.monthlyLiters)));
+      }
+      if (fuelState.scenario && fuelState.scenario !== 'live') params.set('scenario', fuelState.scenario);
+    }
+
+    if (appState.alertSeverity && appState.alertSeverity !== 'ALL') {
+      params.set('severity', appState.alertSeverity);
+    }
+    if (appState.alertSeasonality && appState.alertSeasonality !== 'ALL') {
+      params.set('seasonality', appState.alertSeasonality);
+    }
+
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    history.replaceState(null, '', nextUrl);
+  } catch {
+    // Ignore in restricted origins
+  }
+}
+
+function initShareButton() {
+  const btn = document.getElementById('share-view-btn');
+  const label = document.getElementById('share-view-label');
+  if (!btn || appState.bound.share) return;
+  appState.bound.share = true;
+
+  let timer = null;
+  btn.addEventListener('click', async () => {
+    syncUrlState();
+    const url = window.location.href;
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (label) label.textContent = copied ? 'Copied!' : 'URL updated';
+    btn.classList.toggle('is-copied', copied);
+    const live = document.getElementById('table-sort-status');
+    if (live) live.textContent = copied ? 'Shareable view link copied to clipboard.' : 'View URL updated in address bar.';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (label) label.textContent = 'Share View';
+      btn.classList.remove('is-copied');
+    }, 2200);
+  });
+}
+
+function wireExportButton(btnId, tableId, filename) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  let timer = null;
+  btn.onclick = () => {
+    const count = exportVisibleTableToCsv(tableId, filename);
+    const span = btn.querySelector('span');
+    if (span) span.textContent = `Exported (${count})`;
+    btn.classList.add('is-exported');
+    const live = document.getElementById('table-sort-status');
+    if (live) live.textContent = `Exported ${count} visible rows to ${filename}.`;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (span) span.textContent = 'Export CSV';
+      btn.classList.remove('is-exported');
+    }, 2000);
+  };
+}
 
 /* ==========================================================================
    1. Dark Mode Toggle Controller
@@ -210,11 +418,8 @@ function activateTab(tabId, { focus = false, updateHash = true } = {}) {
   if (focus) targetTab.focus();
 
   if (updateHash && TAB_TO_HASH[tabId]) {
-    try {
-      history.replaceState(null, '', `#${TAB_TO_HASH[tabId]}`);
-    } catch {
-      // Ignore in restricted origins
-    }
+    appState.activeTab = TAB_TO_HASH[tabId];
+    syncUrlState();
   }
 
   const activePanelId = targetTab.getAttribute('aria-controls');
@@ -263,10 +468,10 @@ function initTabs() {
   window.addEventListener('resize', updateTablistFades, { passive: true });
   updateTablistFades();
 
-  // Check initial URL hash deep link
-  const initialHash = window.location.hash.replace(/^#/, '').toLowerCase();
-  if (HASH_TO_TAB[initialHash] && TAB_IDS.includes(HASH_TO_TAB[initialHash])) {
-    activateTab(HASH_TO_TAB[initialHash], { updateHash: false });
+  // Check initial URL query/hash deep link
+  const initialTabKey = appState.activeTab;
+  if (HASH_TO_TAB[initialTabKey] && TAB_IDS.includes(HASH_TO_TAB[initialTabKey])) {
+    activateTab(HASH_TO_TAB[initialTabKey], { updateHash: false });
   }
 }
 
@@ -300,7 +505,15 @@ async function loadAllSnapshots() {
     ['anomalies', './data/anomalies.json'],
   ];
 
-  const results = await Promise.allSettled(manifest.map(([, path]) => fetchJson(path)));
+  const optionalManifest = [
+    ['storeOptimizer', './data/store_optimizer.json'],
+    ['geojson', './data/malaysia_districts.geojson'],
+  ];
+
+  const [results, optResults] = await Promise.all([
+    Promise.allSettled(manifest.map(([, path]) => fetchJson(path))),
+    Promise.allSettled(optionalManifest.map(([, path]) => fetchJson(path))),
+  ]);
   const failures = [];
 
   results.forEach((result, i) => {
@@ -312,6 +525,15 @@ async function loadAllSnapshots() {
       failures.push(`${path} (${result.reason?.message || 'fetch failed'})`);
     }
   });
+
+  optResults.forEach((result, i) => {
+    const [key] = optionalManifest[i];
+    appState.data[key] = result.status === 'fulfilled' ? result.value : null;
+  });
+
+  appState.geojsonReady = appState.data.geojson
+    ? registerMalaysiaDistrictsMap(appState.data.geojson)
+    : false;
 
   if (failures.length > 0 && errorBox && errorDetail) {
     errorBox.hidden = false;
@@ -380,21 +602,38 @@ function renderHeaderAndKpis() {
     const crit = kpis.anomaly_critical_count || 0;
     const high = kpis.anomaly_high_count || 0;
     const watch = kpis.anomaly_watch_count || 0;
+    const abn = kpis.anomaly_abnormal_shock_count;
     setText('kpi-alerts-total', fmtNum(crit + high + watch));
 
     const breakdown = document.getElementById('kpi-alerts-breakdown');
     if (breakdown) {
       clearEl(breakdown);
       breakdown.append(
-        el('span', { className: 'mini-dot critical', 'aria-hidden': 'true' }),
-        ` ${crit} Crit · `,
-        el('span', { className: 'mini-dot high', 'aria-hidden': 'true' }),
-        ` ${high} High · `,
-        el('span', { className: 'mini-dot watch', 'aria-hidden': 'true' }),
-        ` ${watch} Watch`
+        el('span', { className: 'kpi-chip' }, [
+          el('span', { className: 'mini-dot critical', 'aria-hidden': 'true' }),
+          `${crit} Crit`,
+        ]),
+        el('span', { className: 'kpi-chip' }, [
+          el('span', { className: 'mini-dot high', 'aria-hidden': 'true' }),
+          `${high} High`,
+        ]),
+        el('span', { className: 'kpi-chip' }, [
+          el('span', { className: 'mini-dot watch', 'aria-hidden': 'true' }),
+          `${watch} Watch`,
+        ]),
+        isFiniteNum(abn) ? el('span', { className: 'kpi-chip' }, [`${abn} Abnormal`]) : ''
       );
     }
   }
+}
+
+function fmtLocation(district, state, displayOverride) {
+  if (displayOverride) return displayOverride;
+  if (!district) return state || '—';
+  if (!state || String(district).trim().toLowerCase() === String(state).trim().toLowerCase()) {
+    return district;
+  }
+  return `${district}, ${state}`;
 }
 
 function renderFooters() {
@@ -418,9 +657,13 @@ function renderFooters() {
     'footer-tab-alerts',
     `Sources: KPDN PriceCatcher surveillance (${fmtNum(meta.anomaly_item_count)} staple items scanned across ${fmtNum(meta.districts_covered)} districts). Outlier quarantine filter: >4.0× or <0.2× national item median.`
   );
+  const v2 = meta.v2_features;
+  const v2Note = v2
+    ? ` · v2.0 (${fmtNum(v2.geojson_districts_matched)} map districts, ${fmtNum(v2.store_optimizer_stores)} optimizer stores)`
+    : '';
   setText(
     'global-vintage-footer',
-    `Snapshot built ${fmtDate(meta.generated_at)} · ${fmtNum(meta.premises_covered)} premises · ${fmtPct(meta.crosswalk_coverage_pct, 1)} district crosswalk`
+    `Snapshot built ${fmtDate(meta.generated_at)} · ${fmtNum(meta.premises_covered)} premises · ${fmtPct(meta.crosswalk_coverage_pct, 1)} district crosswalk${v2Note}`
   );
 }
 
@@ -499,7 +742,7 @@ function renderSelectedItemExplorer() {
         ]),
         el('span', { className: 'extreme-name' }, [ch?.premise || '—']),
         el('span', { className: 'extreme-loc' }, [
-          ch ? `${ch.premise_type} · ${ch.district}, ${ch.state}` : '—',
+          ch ? `${ch.premise_type} · ${fmtLocation(ch.district, ch.state, ch.display_location)}` : '—',
         ]),
       ])
     );
@@ -511,7 +754,7 @@ function renderSelectedItemExplorer() {
         ]),
         el('span', { className: 'extreme-name' }, [pr?.premise || '—']),
         el('span', { className: 'extreme-loc' }, [
-          pr ? `${pr.premise_type} · ${pr.district}, ${pr.state}` : '—',
+          pr ? `${pr.premise_type} · ${fmtLocation(pr.district, pr.state, pr.display_location)}` : '—',
         ]),
       ])
     );
@@ -523,6 +766,132 @@ function renderSelectedItemExplorer() {
   );
   renderItemFormatChart('chart-item-format', item);
   renderItemStateChart('chart-item-state', item);
+}
+
+function selectDistrictEverywhere(mapKey, { scroll = false, highlight = false } = {}) {
+  if (!mapKey) return;
+  appState.selectedDistrictMapKey = String(mapKey);
+  syncUrlState();
+
+  const districts = appState.data.districtMacro?.districts || [];
+  const matched = districts.find(
+    (d) => String(d.map_key || `${d.state}::${d.district}`) === String(mapKey)
+  );
+  if (matched) {
+    const label = matched.display_name || `${matched.district}, ${matched.state}`;
+    const idxTxt = isFiniteNum(matched.basket_index) ? fmtNum(matched.basket_index, 1) : '—';
+    setText('map-selection-bar', `Selected: ${label} (Index ${idxTxt})`);
+  } else {
+    setText('map-selection-bar', `Selected: ${String(mapKey).replace('::', ', ')}`);
+  }
+
+  if (appState.storeFinderHandle) {
+    appState.storeFinderHandle.setDistrict(mapKey, { scroll, highlight, emit: false });
+  }
+  renderDistrictChoropleth('chart-district-map', {
+    districtMacro: appState.data.districtMacro,
+    metric: appState.mapMetric,
+    region: appState.mapRegion,
+    selectedMapKey: appState.selectedDistrictMapKey,
+    onSelectDistrict: (key) => selectDistrictEverywhere(key, { scroll: true, highlight: true }),
+  });
+}
+
+function renderOlsRegressionCard() {
+  const card = document.getElementById('ols-regression-card');
+  const ols = appState.data.districtMacro?.multivariate_ols;
+  if (!card) return;
+  if (!ols || !Array.isArray(ols.coefficients) || !ols.coefficients.length) {
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+
+  setText('ols-formula', ols.formula || '');
+  setText('ols-se-type', ols.se_type || 'HC3 Robust SEs');
+  setText('ols-n', fmtNum(ols.n));
+  setText('ols-r2', isFiniteNum(ols.r_squared) ? ols.r_squared.toFixed(3) : '—');
+  setText('ols-adj-r2', isFiniteNum(ols.adj_r_squared) ? ols.adj_r_squared.toFixed(3) : '—');
+  setText('ols-f', isFiniteNum(ols.f_stat) ? ols.f_stat.toFixed(2) : '—');
+  setText('ols-f-p', fmtPValue(ols.f_pvalue));
+
+  const callout = document.getElementById('ols-simpson-callout');
+  if (callout) {
+    clearEl(callout);
+    callout.append(
+      el('strong', {}, ['Simpson\u2019s Paradox Note: ']),
+      ols.simpson_paradox_note ||
+        'Raw bivariate income/price correlations reverse once East Malaysia geography is held constant.'
+    );
+  }
+
+  const coefBody = document.getElementById('ols-coef-body');
+  if (coefBody) {
+    clearEl(coefBody);
+    for (const c of ols.coefficients) {
+      const betaClass =
+        c.p_value < 0.05
+          ? c.beta > 0
+            ? 'crimson-text'
+            : 'emerald-text'
+          : '';
+      coefBody.appendChild(
+        el('tr', {}, [
+          el('th', { scope: 'row' }, [
+            c.label || c.term,
+            c.sig ? el('span', { className: 'sig-tag' }, [c.sig]) : null,
+          ]),
+          el('td', { className: `num mono ${betaClass}` }, [fmtSignedNum(c.beta, 3)]),
+          el('td', { className: 'num mono muted-text' }, [
+            isFiniteNum(c.se_hc3) ? c.se_hc3.toFixed(3) : '—',
+          ]),
+          el('td', { className: 'num mono' }, [
+            isFiniteNum(c.t_stat) ? c.t_stat.toFixed(2) : '—',
+          ]),
+          el('td', { className: 'num mono' }, [fmtPValue(c.p_value)]),
+        ])
+      );
+    }
+  }
+
+  const renderResidualList = (listId, rows, isOver) => {
+    const ul = document.getElementById(listId);
+    if (!ul) return;
+    clearEl(ul);
+    for (const r of (rows || []).slice(0, 5)) {
+      const name = r.display_name || `${r.district}, ${r.state}`;
+      const key = r.map_key || `${r.state}::${r.district}`;
+      ul.appendChild(
+        el('li', {}, [
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'residual-btn',
+              title: `Inspect cheapest stores in ${name}`,
+              on: {
+                click: () => selectDistrictEverywhere(key, { scroll: true, highlight: true }),
+              },
+            },
+            [
+              el('span', { style: { 'min-inline-size': '0' } }, [
+                el('span', { className: 'residual-dist-name' }, [name]),
+                el('span', { className: 'residual-dist-sub' }, [
+                  `Obs ${fmtNum(r.basket_index, 1)} vs Pred ${fmtNum(r.predicted_basket_index, 1)}`,
+                ]),
+              ]),
+              el('span', { className: `residual-val ${isOver ? 'crimson-text' : 'emerald-text'}` }, [
+                fmtSignedNum(r.residual_basket_index, 1),
+              ]),
+            ]
+          ),
+        ])
+      );
+    }
+  };
+
+  renderResidualList('ols-overpriced-list', ols.top_overpriced_residuals, true);
+  renderResidualList('ols-underpriced-list', ols.top_underpriced_residuals, false);
 }
 
 function renderDistrictTable() {
@@ -538,7 +907,7 @@ function renderDistrictTable() {
   const filtered = allDistricts.filter((d) => {
     if (st !== 'ALL' && d.state !== st) return false;
     if (q) {
-      const hay = `${d.district} ${d.state}`.toLowerCase();
+      const hay = `${d.display_name || ''} ${d.district} ${d.state}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -549,7 +918,7 @@ function renderDistrictTable() {
   }
 
   if (!filtered.length) {
-    renderEmptyRow(tbody, 10, 'No districts match your current search or state filter.');
+    renderEmptyRow(tbody, 12, 'No districts match your current search or state filter.');
     return;
   }
 
@@ -557,53 +926,135 @@ function renderDistrictTable() {
   const frag = document.createDocumentFragment();
   for (const d of filtered) {
     const isFallback = d.macro_fallback_level === 'state';
+    const displayName = d.display_name || `${d.district}, ${d.state}`;
+    const mapKey = d.map_key || `${d.state}::${d.district}`;
     const idxClass =
       d.basket_index <= 98 ? 'emerald-text' : d.basket_index >= 102 ? 'crimson-text' : '';
+    const resVal = d.residual_basket_index;
+    const resClass =
+      isFiniteNum(resVal) ? (resVal >= 2 ? 'crimson-text' : resVal <= -2 ? 'emerald-text' : '') : '';
+    const alertCount = isFiniteNum(d.active_alert_count) ? d.active_alert_count : 0;
 
     frag.appendChild(
       el('tr', {}, [
-        el('th', { scope: 'row', dataset: { value: d.district } }, [
-          d.district,
+        el('th', { scope: 'row', dataset: { value: displayName, csv: displayName } }, [
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'link-cell-btn',
+              title: `Open ${displayName} in Cheapest Store Finder`,
+              on: {
+                click: () => selectDistrictEverywhere(mapKey, { scroll: true, highlight: true }),
+              },
+            },
+            [displayName]
+          ),
           el('span', { className: 'cell-sub' }, [
             `${fmtNum(d.n_premises)} premises · ${fmtNum(d.n_basket_items_obs)}/15 items`,
           ]),
         ]),
-        el('td', { dataset: { value: d.state } }, [d.state]),
-        el('td', { className: `num ${idxClass}`, dataset: { value: d.basket_index ?? '' } }, [
-          fmtNum(d.basket_index, 1),
-        ]),
-        el('td', { className: 'num', dataset: { value: d.basket_cost_rm ?? '' } }, [
-          fmtRM(d.basket_cost_rm),
-        ]),
-        el('td', { className: 'num', dataset: { value: d.income_median_2024 ?? '' } }, [
-          fmtRM(d.income_median_2024, 0),
-        ]),
-        el('td', { className: 'num', dataset: { value: d.gini_2024 ?? '' } }, [
-          isFiniteNum(d.gini_2024) ? d.gini_2024.toFixed(3) : '—',
-        ]),
-        el('td', { className: 'num', dataset: { value: d.gdp_per_capita_2020_rm ?? '' } }, [
-          fmtRM(d.gdp_per_capita_2020_rm, 0),
-        ]),
-        el('td', { className: 'num', dataset: { value: d.poverty_abs_2024 ?? '' } }, [
-          fmtPct(d.poverty_abs_2024, 1),
-        ]),
+        el('td', { dataset: { value: d.state, csv: d.state } }, [d.state]),
         el(
           'td',
-          { className: 'num emerald-text', dataset: { value: d.cheapest_store_savings_pct ?? '' } },
+          {
+            className: `num ${idxClass}`,
+            dataset: { value: d.basket_index ?? '', csv: isFiniteNum(d.basket_index) ? d.basket_index.toFixed(1) : '' },
+          },
+          [fmtNum(d.basket_index, 1)]
+        ),
+        el(
+          'td',
+          {
+            className: `num mono ${resClass}`,
+            dataset: { value: resVal ?? '', csv: isFiniteNum(resVal) ? resVal.toFixed(2) : '' },
+          },
+          [fmtSignedNum(resVal, 2)]
+        ),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: { value: d.basket_cost_rm ?? '', csv: isFiniteNum(d.basket_cost_rm) ? d.basket_cost_rm.toFixed(2) : '' },
+          },
+          [fmtRM(d.basket_cost_rm)]
+        ),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: { value: d.income_median_2024 ?? '', csv: isFiniteNum(d.income_median_2024) ? Math.round(d.income_median_2024) : '' },
+          },
+          [fmtRM(d.income_median_2024, 0)]
+        ),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: { value: d.gini_2024 ?? '', csv: isFiniteNum(d.gini_2024) ? d.gini_2024.toFixed(3) : '' },
+          },
+          [isFiniteNum(d.gini_2024) ? d.gini_2024.toFixed(3) : '—']
+        ),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: { value: d.gdp_per_capita_2020_rm ?? '', csv: isFiniteNum(d.gdp_per_capita_2020_rm) ? Math.round(d.gdp_per_capita_2020_rm) : '' },
+          },
+          [fmtRM(d.gdp_per_capita_2020_rm, 0)]
+        ),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: { value: d.poverty_abs_2024 ?? '', csv: isFiniteNum(d.poverty_abs_2024) ? d.poverty_abs_2024.toFixed(1) : '' },
+          },
+          [fmtPct(d.poverty_abs_2024, 1)]
+        ),
+        el(
+          'td',
+          {
+            className: 'num emerald-text',
+            dataset: {
+              value: d.cheapest_store_savings_pct ?? '',
+              csv: isFiniteNum(d.cheapest_store_savings_pct) ? d.cheapest_store_savings_pct.toFixed(1) : '',
+            },
+          },
           [fmtPct(d.cheapest_store_savings_pct, 1)]
         ),
-        el('td', { dataset: { value: isFallback ? 'State avg' : 'District' } }, [
-          isFallback
-            ? el(
-                'span',
-                {
-                  className: 'note-badge',
-                  title: 'State-level HIES/GDP fallback (Perlis, W.P. KL, W.P. Labuan, or W.P. Putrajaya)',
-                },
-                ['State avg']
-              )
-            : el('span', { className: 'muted-text' }, ['District']),
-        ]),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: { value: alertCount, csv: String(alertCount) },
+          },
+          [
+            alertCount > 0
+              ? el('span', { className: 'alert-count-badge' }, [fmtNum(alertCount, 0)])
+              : el('span', { className: 'muted-text' }, ['0']),
+          ]
+        ),
+        el(
+          'td',
+          {
+            dataset: {
+              value: isFallback ? 'State avg' : 'District',
+              csv: isFallback ? 'State avg' : 'District',
+            },
+          },
+          [
+            isFallback
+              ? el(
+                  'span',
+                  {
+                    className: 'note-badge',
+                    title: 'State-level HIES/GDP fallback (Perlis, W.P. KL, W.P. Labuan, or W.P. Putrajaya)',
+                  },
+                  ['State avg']
+                )
+              : el('span', { className: 'muted-text' }, ['District']),
+          ]
+        ),
       ])
     );
   }
@@ -612,6 +1063,13 @@ function renderDistrictTable() {
 }
 
 function redrawTab1Charts() {
+  renderDistrictChoropleth('chart-district-map', {
+    districtMacro: appState.data.districtMacro,
+    metric: appState.mapMetric,
+    region: appState.mapRegion,
+    selectedMapKey: appState.selectedDistrictMapKey,
+    onSelectDistrict: (key) => selectDistrictEverywhere(key, { scroll: true, highlight: true }),
+  });
   if (appState.data.districtMacro) {
     renderMacroScatter(
       'chart-macro-scatter',
@@ -638,21 +1096,76 @@ function initAndRenderTab1() {
   }
 
   const states = Array.from(new Set((dm?.districts || []).map((d) => d.state))).sort();
-  populateStateOptions(document.getElementById('macro-state-filter'), states);
-  populateStateOptions(document.getElementById('district-table-state'), states);
+  const macroStateEl = document.getElementById('macro-state-filter');
+  const distTableStateEl = document.getElementById('district-table-state');
+  populateStateOptions(macroStateEl, states);
+  populateStateOptions(distTableStateEl, states);
+  if (macroStateEl && states.includes(appState.macroStateFilter)) {
+    macroStateEl.value = appState.macroStateFilter;
+  } else {
+    appState.macroStateFilter = 'ALL';
+  }
+  if (distTableStateEl && states.includes(appState.districtTableState)) {
+    distTableStateEl.value = appState.districtTableState;
+  } else {
+    appState.districtTableState = 'ALL';
+  }
 
-  // Metric selector pills (bind once so Retry is idempotent)
+  // Sync pill active states from URL state on load
+  const mapRegionPills = document.querySelectorAll('#map-region-pills [data-map-region]');
+  const mapMetricPills = document.querySelectorAll('#map-metric-pills [data-map-metric]');
   const metricPills = document.querySelectorAll('#macro-metric-pills [data-metric]');
+
+  const syncPillGroup = (nodes, attr, val) => {
+    nodes.forEach((b) => {
+      const active = b.getAttribute(attr) === val;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  };
+  syncPillGroup(mapRegionPills, 'data-map-region', appState.mapRegion);
+  syncPillGroup(mapMetricPills, 'data-map-metric', appState.mapMetric);
+  syncPillGroup(metricPills, 'data-metric', appState.macroMetric);
+
+  // Metric & map selector pills (bind once so Retry is idempotent)
   if (!appState.bound.tab1) {
     appState.bound.tab1 = true;
+
+    mapRegionPills.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const reg = btn.dataset.mapRegion;
+        appState.mapRegion = VALID_MAP_REGIONS.has(reg) ? reg : 'all';
+        syncPillGroup(mapRegionPills, 'data-map-region', appState.mapRegion);
+        renderDistrictChoropleth('chart-district-map', {
+          districtMacro: appState.data.districtMacro,
+          metric: appState.mapMetric,
+          region: appState.mapRegion,
+          selectedMapKey: appState.selectedDistrictMapKey,
+          onSelectDistrict: (key) => selectDistrictEverywhere(key, { scroll: true, highlight: true }),
+        });
+      });
+    });
+
+    mapMetricPills.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.mapMetric = btn.dataset.mapMetric;
+        syncPillGroup(mapMetricPills, 'data-map-metric', appState.mapMetric);
+        syncUrlState();
+        renderDistrictChoropleth('chart-district-map', {
+          districtMacro: appState.data.districtMacro,
+          metric: appState.mapMetric,
+          region: appState.mapRegion,
+          selectedMapKey: appState.selectedDistrictMapKey,
+          onSelectDistrict: (key) => selectDistrictEverywhere(key, { scroll: true, highlight: true }),
+        });
+      });
+    });
+
     metricPills.forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.macroMetric = btn.dataset.metric;
-        metricPills.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
+        syncPillGroup(metricPills, 'data-metric', appState.macroMetric);
+        syncUrlState();
         updateMacroStatsCallout();
         renderMacroScatter(
           'chart-macro-scatter',
@@ -667,6 +1180,7 @@ function initAndRenderTab1() {
     if (scatterState) {
       scatterState.addEventListener('change', () => {
         appState.macroStateFilter = scatterState.value;
+        syncUrlState();
         updateMacroStatsCallout();
         renderMacroScatter(
           'chart-macro-scatter',
@@ -696,9 +1210,40 @@ function initAndRenderTab1() {
     if (dState) {
       dState.addEventListener('change', () => {
         appState.districtTableState = dState.value;
+        syncUrlState();
         renderDistrictTable();
       });
     }
+  }
+
+  wireExportButton('export-district-csv', 'district-table', 'malaysia-district-cost-of-living.csv');
+
+  // Store Basket Optimizer (v2.0)
+  appState.storeFinderHandle = initStoreFinder(appState.data.storeOptimizer, {
+    initialMapKey: appState.selectedDistrictMapKey,
+    onDistrictChange: (mapKey) => {
+      appState.selectedDistrictMapKey = mapKey;
+      syncUrlState();
+      const matched = (dm?.districts || []).find(
+        (d) => String(d.map_key || `${d.state}::${d.district}`) === String(mapKey)
+      );
+      if (matched) {
+        setText(
+          'map-selection-bar',
+          `Selected: ${matched.display_name || `${matched.district}, ${matched.state}`} (Index ${fmtNum(matched.basket_index, 1)})`
+        );
+      }
+      renderDistrictChoropleth('chart-district-map', {
+        districtMacro: appState.data.districtMacro,
+        metric: appState.mapMetric,
+        region: appState.mapRegion,
+        selectedMapKey: appState.selectedDistrictMapKey,
+        onSelectDistrict: (key) => selectDistrictEverywhere(key, { scroll: true, highlight: true }),
+      });
+    },
+  });
+  if (!appState.selectedDistrictMapKey && appState.storeFinderHandle?.getDistrict) {
+    appState.selectedDistrictMapKey = appState.storeFinderHandle.getDistrict();
   }
 
   // Item explorer dropdown options
@@ -717,6 +1262,7 @@ function initAndRenderTab1() {
 
   initSortableTable('district-table', { defaultCol: 2, defaultDir: 'descending' });
   updateMacroStatsCallout();
+  renderOlsRegressionCard();
   renderFormatSummaryStrip();
   renderDistrictTable();
   redrawTab1Charts();
@@ -746,6 +1292,34 @@ function updateSelectedCpiState(stateName) {
   );
 }
 
+function renderDieselEventStudySummary() {
+  const es = appState.data.cpiMacro?.event_study_diesel_transport;
+  const s = es?.summary;
+  if (!s) return;
+
+  if (s.pre_window && s.post_window) {
+    setText('did-window-note', `Pre: ${s.pre_window} · Post: ${s.post_window}`);
+  }
+  setText(
+    'did-sabah-pre-post',
+    `${fmtSignedPct(s.sabah_pre_mean_yoy, 1)} → ${fmtSignedPct(s.sabah_post_mean_yoy, 1)}`
+  );
+  setText(
+    'did-sabah-peak',
+    `${fmtSignedPct(s.sabah_peak_yoy, 1)}${s.sabah_peak_date ? ` (${fmtShortMonth(s.sabah_peak_date)})` : ''}`
+  );
+  const sabDid = document.getElementById('did-sabah-vs-pen');
+  if (sabDid) {
+    sabDid.textContent = fmtSignedPp(s.did_sabah_vs_peninsular_pp, 1);
+    sabDid.className = `tabular ${(s.did_sabah_vs_peninsular_pp || 0) > 0.2 ? 'crimson-text' : ''}`;
+  }
+  const emDid = document.getElementById('did-east-vs-pen');
+  if (emDid) {
+    emDid.textContent = fmtSignedPp(s.did_east_vs_peninsular_pp, 1);
+    emDid.className = `tabular ${(s.did_east_vs_peninsular_pp || 0) > 0.2 ? 'crimson-text' : ''}`;
+  }
+}
+
 function redrawTab2Charts() {
   const cpi = appState.data.cpiMacro;
   if (!cpi) return;
@@ -756,6 +1330,8 @@ function redrawTab2Charts() {
       : 'National CPI Index Level (2010 = 100, 2018–Present)'
   );
   renderCpiTrendChart('chart-cpi-trend', cpi.monthly_series, appState.cpiMode);
+  renderDieselEventStudySummary();
+  renderDieselTransportEventChart('chart-diesel-transport-event', cpi.event_study_diesel_transport);
   renderCpiDivisionsChart('chart-cpi-divisions', cpi.divisions_latest);
   if (appState.selectedCpiState) {
     renderCpiStatesChart(
@@ -835,7 +1411,10 @@ function initAndRenderTab3() {
   const fuel = appState.data.fuelSubsidy;
   if (!fuel) return;
   const districts = appState.data.districtMacro?.districts || [];
-  appState.fuelCalcHandle = initFuelCalculator(fuel, districts);
+  appState.fuelCalcHandle = initFuelCalculator(fuel, districts, {
+    initialState: appState.fuelInitialState,
+    onStateChange: () => syncUrlState(),
+  });
   renderFuelHistoryChart('chart-fuel-history', fuel.weekly_series, fuel.milestones);
 }
 
@@ -849,6 +1428,13 @@ function sevClass(sev) {
   if (s === 'CRITICAL') return 'critical';
   if (s === 'HIGH') return 'high';
   return 'watch';
+}
+
+function seasonMeta(flag) {
+  const f = String(flag || '').toUpperCase();
+  if (f === 'ABNORMAL_SHOCK') return { label: 'Abnormal Shock', cls: 'abnormal', rank: 3 };
+  if (f === 'MONSOON_SEASONAL') return { label: 'Monsoon Seasonal', cls: 'monsoon', rank: 2 };
+  return { label: 'No Prior Year', cls: 'none', rank: 1 };
 }
 
 function renderFeaturedAlerts() {
@@ -875,6 +1461,8 @@ function renderFeaturedAlerts() {
 
   for (const a of top) {
     const sc = sevClass(a.severity);
+    const sm = seasonMeta(a.seasonality_flag);
+    const loc = a.display_location || `${a.district}, ${a.state}`;
     const savings =
       isFiniteNum(a.recent_median_rm) && isFiniteNum(a.cheapest_local_price_rm)
         ? a.recent_median_rm - a.cheapest_local_price_rm
@@ -883,14 +1471,17 @@ function renderFeaturedAlerts() {
     grid.appendChild(
       el('article', { className: `alert-feature-card sev-${sc}` }, [
         el('div', { className: 'alert-feature-top' }, [
-          el('span', { className: `sev-badge ${sc}` }, [String(a.severity).toUpperCase()]),
+          el('div', { className: 'alert-badge-pair' }, [
+            el('span', { className: `sev-badge ${sc}` }, [String(a.severity).toUpperCase()]),
+            el('span', { className: `season-badge ${sm.cls}` }, [sm.label]),
+          ]),
           el('span', { className: 'mono muted-text' }, [
-            `Mod. Z: ${isFiniteNum(a.modified_z) ? a.modified_z.toFixed(1) : '—'}`,
+            `Z: ${isFiniteNum(a.modified_z) ? a.modified_z.toFixed(1) : '—'}`,
           ]),
         ]),
         el('h4', { className: 'alert-feature-title' }, [`${a.item} (${a.unit})`]),
         el('div', { className: 'alert-feature-loc' }, [
-          `${a.district}, ${a.state} · ${fmtNum(a.n_premises_recent)} premises`,
+          `${loc} · ${fmtNum(a.n_premises_recent)} premises`,
         ]),
         el('div', { className: 'alert-feature-prices' }, [
           el('div', {}, [
@@ -932,11 +1523,14 @@ function renderAlertsTable() {
   const q = appState.alertSearch.trim().toLowerCase();
   const filtered = allAlerts.filter((a) => {
     const sev = String(a.severity || '').toUpperCase();
+    const seas = String(a.seasonality_flag || 'NO_PRIOR_BENCHMARK').toUpperCase();
     if (appState.alertSeverity !== 'ALL' && sev !== appState.alertSeverity) return false;
+    if (appState.alertSeasonality !== 'ALL' && seas !== appState.alertSeasonality) return false;
     if (appState.alertState !== 'ALL' && a.state !== appState.alertState) return false;
     if (appState.alertGroup !== 'ALL' && a.item_group !== appState.alertGroup) return false;
     if (q) {
-      const hay = `${a.item} ${a.district} ${a.state} ${a.item_group} ${a.cheapest_local_premise || ''}`.toLowerCase();
+      const loc = a.display_location || `${a.district} ${a.state}`;
+      const hay = `${a.item} ${loc} ${a.district} ${a.state} ${a.item_group} ${a.cheapest_local_premise || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -947,7 +1541,7 @@ function renderAlertsTable() {
   }
 
   if (!filtered.length) {
-    renderEmptyRow(tbody, 9, 'No local spike alerts match the active filters.');
+    renderEmptyRow(tbody, 12, 'No local spike alerts match the active filters.');
     return;
   }
 
@@ -955,44 +1549,145 @@ function renderAlertsTable() {
   const frag = document.createDocumentFragment();
   for (const a of filtered) {
     const sc = sevClass(a.severity);
+    const sm = seasonMeta(a.seasonality_flag);
     const sevRank = SEV_ORDER[String(a.severity).toUpperCase()] || 0;
+    const loc = a.display_location || `${a.district}, ${a.state}`;
+    const excessVal = a.excess_above_seasonal_pct;
+    const excessClass =
+      isFiniteNum(excessVal) ? (excessVal > 5 ? 'crimson-text' : excessVal < 0 ? 'emerald-text' : '') : '';
+    const yoyVal = a.pct_vs_prior_year;
+    const yoyClass =
+      isFiniteNum(yoyVal) ? (yoyVal > 5 ? 'crimson-text' : yoyVal < -2 ? 'emerald-text' : '') : '';
+
     frag.appendChild(
       el('tr', {}, [
-        el('th', { scope: 'row', dataset: { value: a.item } }, [
+        el('th', { scope: 'row', dataset: { value: a.item, csv: `${a.item} (${a.unit})` } }, [
           a.item,
           el('span', { className: 'cell-sub' }, [`${a.unit} · ${a.item_group || ''}`]),
         ]),
-        el('td', { dataset: { value: `${sevRank}-${a.severity}` } }, [
-          el('span', { className: `sev-badge ${sc}` }, [String(a.severity).toUpperCase()]),
+        el(
+          'td',
+          { dataset: { value: `${sevRank}-${a.severity}`, csv: String(a.severity).toUpperCase() } },
+          [el('span', { className: `sev-badge ${sc}` }, [String(a.severity).toUpperCase()])]
+        ),
+        el(
+          'td',
+          { dataset: { value: `${sm.rank}-${sm.label}`, csv: sm.label } },
+          [el('span', { className: `season-badge ${sm.cls}` }, [sm.label])]
+        ),
+        el('td', { dataset: { value: loc, csv: loc } }, [
+          loc,
+          el('span', { className: 'cell-sub' }, [`${fmtNum(a.n_premises_recent)} outlets`]),
         ]),
-        el('td', { dataset: { value: `${a.district}, ${a.state}` } }, [
-          a.district,
-          el('span', { className: 'cell-sub' }, [
-            `${a.state} · ${fmtNum(a.n_premises_recent)} outlets`,
-          ]),
-        ]),
-        el('td', { className: 'num', dataset: { value: a.recent_median_rm ?? '' } }, [
-          fmtRM(a.recent_median_rm),
-          el('span', { className: 'cell-sub' }, [`Base ${fmtRM(a.baseline_median_rm)}`]),
-        ]),
-        el('td', { className: 'num crimson-text', dataset: { value: a.pct_vs_baseline ?? '' } }, [
-          fmtSignedPct(a.pct_vs_baseline, 1),
-        ]),
-        el('td', { className: 'num', dataset: { value: a.pct_vs_national ?? '' } }, [
-          fmtSignedPct(a.pct_vs_national, 1),
-        ]),
-        el('td', { className: 'num', dataset: { value: a.modified_z ?? '' } }, [
-          isFiniteNum(a.modified_z) ? a.modified_z.toFixed(1) : '—',
-        ]),
-        el('td', { className: 'num', dataset: { value: a.local_spread_pct ?? '' } }, [
-          fmtPct(a.local_spread_pct, 1),
-        ]),
-        el('td', { dataset: { value: a.cheapest_local_premise || '' } }, [
-          a.cheapest_local_premise || '—',
-          el('span', { className: 'cell-sub emerald-text' }, [
-            isFiniteNum(a.cheapest_local_price_rm) ? fmtRM(a.cheapest_local_price_rm) : '—',
-          ]),
-        ]),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: {
+              value: a.recent_median_rm ?? '',
+              csv: isFiniteNum(a.recent_median_rm) ? a.recent_median_rm.toFixed(2) : '',
+            },
+          },
+          [
+            fmtRM(a.recent_median_rm),
+            el('span', { className: 'cell-sub' }, [`Base ${fmtRM(a.baseline_median_rm)}`]),
+          ]
+        ),
+        el(
+          'td',
+          {
+            className: 'num crimson-text',
+            dataset: {
+              value: a.pct_vs_baseline ?? '',
+              csv: isFiniteNum(a.pct_vs_baseline) ? a.pct_vs_baseline.toFixed(1) : '',
+            },
+          },
+          [fmtSignedPct(a.pct_vs_baseline, 1)]
+        ),
+        el(
+          'td',
+          {
+            className: `num ${yoyClass}`,
+            dataset: {
+              value: yoyVal ?? '',
+              csv: isFiniteNum(yoyVal) ? yoyVal.toFixed(1) : '',
+            },
+          },
+          [
+            fmtSignedPct(yoyVal, 1),
+            isFiniteNum(a.prior_year_recent_median_rm)
+              ? el('span', { className: 'cell-sub' }, [`PY ${fmtRM(a.prior_year_recent_median_rm)}`])
+              : null,
+          ]
+        ),
+        el(
+          'td',
+          {
+            className: `num ${excessClass}`,
+            dataset: {
+              value: excessVal ?? '',
+              csv: isFiniteNum(excessVal) ? excessVal.toFixed(1) : '',
+            },
+          },
+          [
+            fmtSignedPct(excessVal, 1),
+            isFiniteNum(a.prior_year_seasonal_pct)
+              ? el('span', { className: 'cell-sub' }, [
+                  `Seas ${fmtSignedPct(a.prior_year_seasonal_pct, 1)}`,
+                ])
+              : null,
+          ]
+        ),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: {
+              value: a.pct_vs_national ?? '',
+              csv: isFiniteNum(a.pct_vs_national) ? a.pct_vs_national.toFixed(1) : '',
+            },
+          },
+          [fmtSignedPct(a.pct_vs_national, 1)]
+        ),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: {
+              value: a.modified_z ?? '',
+              csv: isFiniteNum(a.modified_z) ? a.modified_z.toFixed(1) : '',
+            },
+          },
+          [isFiniteNum(a.modified_z) ? a.modified_z.toFixed(1) : '—']
+        ),
+        el(
+          'td',
+          {
+            className: 'num',
+            dataset: {
+              value: a.local_spread_pct ?? '',
+              csv: isFiniteNum(a.local_spread_pct) ? a.local_spread_pct.toFixed(1) : '',
+            },
+          },
+          [fmtPct(a.local_spread_pct, 1)]
+        ),
+        el(
+          'td',
+          {
+            dataset: {
+              value: a.cheapest_local_premise || '',
+              csv: a.cheapest_local_premise
+                ? `${a.cheapest_local_premise} (${fmtRM(a.cheapest_local_price_rm)})`
+                : '',
+            },
+          },
+          [
+            a.cheapest_local_premise || '—',
+            el('span', { className: 'cell-sub emerald-text' }, [
+              isFiniteNum(a.cheapest_local_price_rm) ? fmtRM(a.cheapest_local_price_rm) : '—',
+            ]),
+          ]
+        ),
       ])
     );
   }
@@ -1029,7 +1724,7 @@ function renderQuarantineTable() {
         el('td', { dataset: { value: `${s.premise || ''} ${s.district || ''}` } }, [
           s.premise || '—',
           el('span', { className: 'cell-sub' }, [
-            `${s.premise_type || ''} · ${s.district || ''}, ${s.state || ''}`,
+            `${s.premise_type || ''} · ${fmtLocation(s.district, s.state, s.display_location)}`,
           ]),
         ]),
         el('td', { className: 'num crimson-text', dataset: { value: s.price_rm ?? '' } }, [
@@ -1067,14 +1762,27 @@ function initAndRenderTab4() {
   setText('sum-critical', fmtNum(sum.critical));
   setText('sum-high', fmtNum(sum.high));
   setText('sum-watch', fmtNum(sum.watch));
+  setText('sum-abnormal', fmtNum(sum.abnormal_shock));
+  setText('sum-monsoon', fmtNum(sum.monsoon_seasonal));
   setText('sum-items', fmtNum(sum.items_scanned));
   setText('sum-quarantined', fmtNum(sum.quarantined_count));
+
+  if (anom.prior_year_window?.recent_start) {
+    setText('th-prior-year-label', `vs. ${fmtShortMonth(anom.prior_year_window.recent_start)}`);
+    applyTableLabels(document.getElementById('alert-table'));
+  }
 
   const alerts = anom.alerts || [];
   const states = Array.from(new Set(alerts.map((a) => a.state).filter(Boolean))).sort();
   const groups = Array.from(new Set(alerts.map((a) => a.item_group).filter(Boolean))).sort();
 
-  populateStateOptions(document.getElementById('alert-state-filter'), states);
+  const alertStateEl = document.getElementById('alert-state-filter');
+  populateStateOptions(alertStateEl, states);
+  if (alertStateEl && states.includes(appState.alertState)) {
+    alertStateEl.value = appState.alertState;
+  } else {
+    appState.alertState = 'ALL';
+  }
 
   const grpSel = document.getElementById('alert-group-filter');
   if (grpSel) {
@@ -1086,16 +1794,33 @@ function initAndRenderTab4() {
   }
 
   const sevPills = document.querySelectorAll('#severity-filter-pills [data-severity]');
+  const seasPills = document.querySelectorAll('#seasonality-filter-pills [data-seasonality]');
+  const syncFilterPills = (nodes, attr, val) => {
+    nodes.forEach((b) => {
+      const active = b.getAttribute(attr) === val;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  };
+  syncFilterPills(sevPills, 'data-severity', appState.alertSeverity);
+  syncFilterPills(seasPills, 'data-seasonality', appState.alertSeasonality);
+
   if (!appState.bound.tab4) {
     appState.bound.tab4 = true;
     sevPills.forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.alertSeverity = btn.dataset.severity;
-        sevPills.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
+        syncFilterPills(sevPills, 'data-severity', appState.alertSeverity);
+        syncUrlState();
+        renderAlertsTable();
+      });
+    });
+
+    seasPills.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.alertSeasonality = btn.dataset.seasonality;
+        syncFilterPills(seasPills, 'data-seasonality', appState.alertSeasonality);
+        syncUrlState();
         renderAlertsTable();
       });
     });
@@ -1104,6 +1829,7 @@ function initAndRenderTab4() {
     if (aState) {
       aState.addEventListener('change', () => {
         appState.alertState = aState.value;
+        syncUrlState();
         renderAlertsTable();
       });
     }
@@ -1123,7 +1849,9 @@ function initAndRenderTab4() {
     }
   }
 
-  initSortableTable('alert-table', { defaultCol: 4, defaultDir: 'descending' });
+  wireExportButton('export-alerts-csv', 'alert-table', 'malaysia-spike-alerts.csv');
+
+  initSortableTable('alert-table', { defaultCol: 5, defaultDir: 'descending' });
   initSortableTable('quarantine-table', { defaultCol: 5, defaultDir: 'descending' });
 
   renderFeaturedAlerts();
@@ -1135,7 +1863,9 @@ function initAndRenderTab4() {
    Bootstrap
    ========================================================================== */
 function bootstrap() {
+  readInitialUrlState();
   initThemeToggle();
+  initShareButton();
   initTabs();
 
   registerChartRetheme(() => {

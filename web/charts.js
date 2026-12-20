@@ -3,7 +3,20 @@
  * ResizeObserver responsiveness, and HTML-escaped editorial tooltips.
  */
 
-import { escapeHtml, fmtNum, fmtRM, fmtPct, fmtSignedPct, fmtDate, isFiniteNum } from './tables.js';
+import {
+  escapeHtml,
+  fmtNum,
+  fmtRM,
+  fmtPct,
+  fmtSignedPct,
+  fmtSignedNum,
+  fmtSignedPp,
+  fmtDate,
+  isFiniteNum,
+} from './tables.js';
+
+let registeredDistrictProps = new Map();
+let districtsMapRegistered = false;
 
 const chartRegistry = new Map();
 const resizeObservers = new Map();
@@ -182,8 +195,9 @@ export function renderMacroScatter(containerId, data, metricKey, stateFilter = '
 
   for (const d of filtered) {
     const reg = regionOfState(d.state);
+    const label = d.display_name || `${d.district}, ${d.state}`;
     regionGroups[reg].rows.push({
-      name: `${d.district}, ${d.state}`,
+      name: label,
       value: [d[metricKey], d.basket_index, d.population_2026_k || 50],
       raw: d,
     });
@@ -273,7 +287,7 @@ export function renderMacroScatter(containerId, data, metricKey, stateFilter = '
               ? `<span style="color:${theme.amber};font-size:11px;font-weight:600"> · State-level fallback</span>`
               : '';
           return (
-            `<div style="font-weight:700;margin-bottom:4px">${escapeHtml(d.district)}, ${escapeHtml(d.state)}${badge}</div>` +
+            `<div style="font-weight:700;margin-bottom:4px">${escapeHtml(d.display_name || `${d.district}, ${d.state}`)}${badge}</div>` +
             `<div style="display:grid;grid-template-columns:auto auto;gap:2px 14px;font-family:${theme.fontMono};font-size:11.5px">` +
             `<span style="color:${theme.textMuted}">Basket Index</span><span style="text-align:right;font-weight:600">${fmtNum(d.basket_index, 1)}</span>` +
             `<span style="color:${theme.textMuted}">15-Item Basket</span><span style="text-align:right">${fmtRM(d.basket_cost_rm)}</span>` +
@@ -1379,6 +1393,523 @@ export function renderFuelHistoryChart(containerId, weeklySeries, milestones) {
         splitLine: { lineStyle: { color: theme.gridLine } },
       },
       series,
+    },
+    true
+  );
+}
+
+/* ==========================================================================
+   Tab 1 (v2.0): Official Malaysia District Choropleth Map
+   ========================================================================== */
+export function registerMalaysiaDistrictsMap(geojson) {
+  if (
+    typeof window.echarts === 'undefined' ||
+    !geojson ||
+    geojson.type !== 'FeatureCollection' ||
+    !Array.isArray(geojson.features)
+  ) {
+    return false;
+  }
+  const propsMap = new Map();
+  for (const f of geojson.features) {
+    const p = f?.properties || {};
+    if (p.name) propsMap.set(String(p.name), p);
+  }
+  window.echarts.registerMap('malaysia_districts', geojson);
+  registeredDistrictProps = propsMap;
+  districtsMapRegistered = true;
+  return true;
+}
+
+const MAP_METRICS = {
+  basket_index: {
+    label: 'Basket Index',
+    shortUnit: 'Nat = 100',
+    diverging: true,
+    center: 100,
+    format: (v) => fmtNum(v, 1),
+  },
+  residual_basket_index: {
+    label: 'OLS Excess Residual',
+    shortUnit: 'idx pts vs OLS fit',
+    diverging: true,
+    center: 0,
+    format: (v) => fmtSignedNum(v, 2),
+  },
+  income_median_2024: {
+    label: 'Median Income 2024',
+    shortUnit: 'RM / mo',
+    diverging: false,
+    format: (v) => fmtRM(v, 0),
+  },
+  gini_2024: {
+    label: 'Gini 2024',
+    shortUnit: '0–1 inequality',
+    diverging: false,
+    format: (v) => (isFiniteNum(v) ? v.toFixed(3) : '—'),
+  },
+  poverty_abs_2024: {
+    label: 'Poverty % 2024',
+    shortUnit: '% households',
+    diverging: false,
+    format: (v) => fmtPct(v, 1),
+  },
+  active_alert_count: {
+    label: 'Spike Alerts',
+    shortUnit: 'active alerts',
+    diverging: false,
+    format: (v) => `${fmtNum(v, 0)}`,
+  },
+};
+
+const MAP_BOUNDS = {
+  all: [
+    [99.6, 7.5],
+    [119.35, 0.8],
+  ],
+  peninsular: [
+    [99.5, 6.85],
+    [104.75, 1.15],
+  ],
+  east: [
+    [109.2, 7.5],
+    [119.6, 0.7],
+  ],
+};
+
+export function renderDistrictChoropleth(
+  containerId,
+  { districtMacro, metric = 'basket_index', region = 'all', selectedMapKey = null, onSelectDistrict } = {}
+) {
+  if (!districtsMapRegistered) {
+    showChartEmpty(
+      containerId,
+      'District map boundary file (./data/malaysia_districts.geojson) unavailable. All charts and tables remain interactive below.'
+    );
+    return;
+  }
+
+  const chart = getOrCreateChart(containerId);
+  if (!chart) return;
+  const theme = getChartTheme();
+  const cfg = MAP_METRICS[metric] || MAP_METRICS.basket_index;
+
+  const districts = districtMacro?.districts || [];
+  const dataByKey = new Map();
+  for (const d of districts) {
+    const key = d.map_key || `${d.state}::${d.district}`;
+    dataByKey.set(String(key), d);
+  }
+
+  const numericVals = [];
+  for (const d of districts) {
+    const v = d[metric];
+    if (isFiniteNum(v)) numericVals.push(v);
+  }
+
+  let vMin = 0;
+  let vMax = 100;
+  let colorStops = [];
+  if (cfg.diverging) {
+    const center = cfg.center;
+    const absDevs = numericVals.map((v) => Math.abs(v - center)).sort((a, b) => a - b);
+    const p95 = absDevs.length ? absDevs[Math.floor(absDevs.length * 0.95)] : 8;
+    const span = metric === 'residual_basket_index'
+      ? Math.max(5, Math.min(20, Math.ceil(p95)))
+      : Math.max(6, Math.min(22, Math.ceil(p95)));
+    vMin = center - span;
+    vMax = center + span;
+    colorStops = theme.dark
+      ? ['#14b8a6', '#2b6f6a', '#263241', '#9c4242', '#f87171']
+      : ['#0d7a5f', '#72b8a4', '#f2efe7', '#df9b93', '#b42318'];
+  } else if (metric === 'income_median_2024') {
+    vMin = numericVals.length ? Math.floor(Math.min(...numericVals) / 500) * 500 : 2500;
+    vMax = numericVals.length ? Math.ceil(Math.max(...numericVals) / 500) * 500 : 12000;
+    colorStops = theme.dark
+      ? ['#1d2b3a', '#1e4e79', '#1e7b7a', '#34d399']
+      : ['#e9efe9', '#99c9bd', '#2d8878', '#0b5248'];
+  } else if (metric === 'active_alert_count') {
+    vMin = 0;
+    vMax = numericVals.length ? Math.max(3, Math.max(...numericVals)) : 5;
+    colorStops = theme.dark
+      ? ['#1f2937', '#854d0e', '#d97706', '#f87171']
+      : ['#f0ece2', '#f3c677', '#d97706', '#b42318'];
+  } else {
+    // Gini & Poverty %: higher = warmer amber/crimson
+    const sorted = [...numericVals].sort((a, b) => a - b);
+    vMin = sorted.length ? sorted[0] : 0;
+    vMax = sorted.length ? sorted[sorted.length - 1] : 1;
+    if (vMax <= vMin) vMax = vMin + 1;
+    colorStops = theme.dark
+      ? ['#1e3a38', '#33655a', '#ca8a04', '#f87171']
+      : ['#e3f0ea', '#9ec7b5', '#e5a44d', '#b42318'];
+  }
+
+  const mutedFill = theme.dark ? '#1b2430' : '#e5dfd3';
+  const borderCol = theme.dark ? '#2e3c4e' : '#cbc2b2';
+  const selectBorder = theme.dark ? '#f8fafc' : '#111827';
+
+  const seriesData = [];
+  const allKeys = new Set([...registeredDistrictProps.keys(), ...dataByKey.keys()]);
+  for (const key of allKeys) {
+    const d = dataByKey.get(key) || null;
+    const prop = registeredDistrictProps.get(key) || null;
+    const val = d && isFiniteNum(d[metric]) ? d[metric] : null;
+    const isSelected = Boolean(selectedMapKey && String(selectedMapKey) === String(key));
+    const entry = {
+      name: key,
+      value: val !== null ? val : NaN,
+      raw: d,
+      geoProps: prop,
+    };
+    if (val === null) {
+      entry.itemStyle = {
+        areaColor: mutedFill,
+        borderColor: isSelected ? selectBorder : borderCol,
+        borderWidth: isSelected ? 2 : 0.65,
+      };
+    } else if (isSelected) {
+      entry.itemStyle = {
+        borderColor: selectBorder,
+        borderWidth: 2.2,
+        shadowBlur: 8,
+        shadowColor: theme.dark ? 'rgba(248,250,252,0.28)' : 'rgba(17,24,39,0.28)',
+      };
+    }
+    seriesData.push(entry);
+  }
+
+  const bounds = MAP_BOUNDS[region] || MAP_BOUNDS.all;
+
+  chart.setOption(
+    {
+      backgroundColor: theme.bg,
+      tooltip: {
+        ...baseTooltip(theme),
+        trigger: 'item',
+        formatter: (params) => {
+          const d = params.data?.raw;
+          const prop = params.data?.geoProps;
+          const title =
+            d?.display_name ||
+            prop?.display_name ||
+            (prop?.district && prop?.state ? `${prop.district}, ${prop.state}` : params.name);
+          if (!d || !isFiniteNum(d[metric])) {
+            return (
+              `<div style="font-weight:700;margin-bottom:3px">${escapeHtml(title)}</div>` +
+              `<div style="font-size:11.5px;color:${theme.textMuted}">No price data</div>`
+            );
+          }
+          const alertTxt = isFiniteNum(d.active_alert_count) ? fmtNum(d.active_alert_count, 0) : '0';
+          return (
+            `<div style="font-weight:700;margin-bottom:4px">${escapeHtml(title)}</div>` +
+            `<div style="display:grid;grid-template-columns:auto auto;gap:2px 14px;font-family:${theme.fontMono};font-size:11.5px">` +
+            `<span style="color:${theme.textMuted}">${escapeHtml(cfg.label)}</span>` +
+            `<span style="text-align:right;font-weight:700;color:${theme.accent}">${escapeHtml(cfg.format(d[metric]))}</span>` +
+            `<span style="color:${theme.textMuted}">Basket Index</span><span style="text-align:right">${fmtNum(d.basket_index, 1)}</span>` +
+            `<span style="color:${theme.textMuted}">OLS Residual</span><span style="text-align:right">${fmtSignedNum(d.residual_basket_index, 2)}</span>` +
+            `<span style="color:${theme.textMuted}">Median Income</span><span style="text-align:right">${fmtRM(d.income_median_2024, 0)}</span>` +
+            `<span style="color:${theme.textMuted}">Poverty %</span><span style="text-align:right">${fmtPct(d.poverty_abs_2024, 1)}</span>` +
+            `<span style="color:${theme.textMuted}">Spike Alerts</span><span style="text-align:right">${escapeHtml(alertTxt)}</span>` +
+            `</div>` +
+            `<div style="margin-top:5px;font-size:10.5px;color:${theme.textMuted}">Click polygon to view cheapest stores</div>`
+          );
+        },
+      },
+      visualMap: {
+        type: 'continuous',
+        min: vMin,
+        max: vMax,
+        orient: 'horizontal',
+        left: 16,
+        bottom: 12,
+        itemWidth: 12,
+        itemHeight: 160,
+        calculable: false,
+        text: [
+          `${cfg.format(vMax)}`,
+          `${cfg.format(vMin)}`,
+        ],
+        textStyle: {
+          color: theme.textSecondary,
+          fontFamily: theme.fontMono,
+          fontSize: 10.5,
+        },
+        inRange: { color: colorStops },
+        outOfRange: { color: mutedFill },
+        formatter: (v) => cfg.format(Number(v)),
+      },
+      series: [
+        {
+          name: cfg.label,
+          type: 'map',
+          map: 'malaysia_districts',
+          roam: true,
+          aspectScale: 1,
+          boundingCoords: bounds,
+          scaleLimit: { min: 0.9, max: 12 },
+          selectedMode: false,
+          top: 12,
+          right: 16,
+          bottom: 38,
+          left: 16,
+          label: { show: false },
+          itemStyle: {
+            areaColor: mutedFill,
+            borderColor: borderCol,
+            borderWidth: 0.65,
+          },
+          emphasis: {
+            label: { show: false },
+            itemStyle: {
+              areaColor: theme.amber,
+              borderColor: selectBorder,
+              borderWidth: 1.5,
+            },
+          },
+          data: seriesData,
+        },
+      ],
+    },
+    true
+  );
+
+  chart.off('click');
+  chart.on('click', (params) => {
+    const key = params?.name;
+    if (key && typeof onSelectDistrict === 'function') {
+      onSelectDistrict(String(key), params?.data?.raw || null);
+    }
+  });
+}
+
+/* ==========================================================================
+   Tab 2 (v2.0): East Malaysia Diesel → Transport CPI Dual-Axis Event Study
+   ========================================================================== */
+export function renderDieselTransportEventChart(containerId, eventStudy) {
+  const monthly = eventStudy?.monthly;
+  if (!Array.isArray(monthly) || !monthly.length) {
+    showChartEmpty(containerId, 'Diesel → Transport CPI event study series unavailable.');
+    return;
+  }
+
+  const chart = getOrCreateChart(containerId);
+  if (!chart) return;
+  const theme = getChartTheme();
+
+  const dates = monthly.map((r) => String(r.date).slice(0, 10));
+  const snapDate = (target) => {
+    if (!target) return null;
+    const t = String(target).slice(0, 10);
+    return dates.find((d) => d >= t) || dates[dates.length - 1];
+  };
+
+  const penReform = eventStudy.peninsular_reform_date || '2024-06-10';
+  const emReform = eventStudy.reform_date || '2026-07-01';
+  const penSnap = snapDate(penReform);
+  const emSnap = snapDate(emReform);
+
+  const markLines = [
+    {
+      yAxis: 0,
+      lineStyle: { color: theme.axisLine, type: 'dotted', width: 1 },
+      label: { show: false },
+    },
+  ];
+  if (penSnap) {
+    markLines.push({
+      xAxis: penSnap,
+      lineStyle: { color: theme.accentBlue, type: 'dashed', width: 1.5 },
+      label: {
+        formatter: `${penReform.slice(0, 7)} · Pen. Diesel Reform`,
+        color: theme.accentBlue,
+        fontSize: 9.8,
+        fontWeight: 600,
+        position: 'end',
+        align: 'left',
+        distance: 34,
+        backgroundColor: theme.surface,
+        borderColor: theme.accentBlue,
+        borderWidth: 0.85,
+        padding: [2, 6],
+        borderRadius: 3,
+      },
+    });
+  }
+  if (emSnap) {
+    markLines.push({
+      xAxis: emSnap,
+      lineStyle: { color: theme.amber, type: 'dashed', width: 1.5 },
+      label: {
+        formatter: `${emReform.slice(0, 7)} · East MY BUDI Diesel`,
+        color: theme.amber,
+        fontSize: 9.8,
+        fontWeight: 600,
+        position: 'end',
+        align: 'right',
+        distance: 10,
+        backgroundColor: theme.surface,
+        borderColor: theme.amber,
+        borderWidth: 0.85,
+        padding: [2, 6],
+        borderRadius: 3,
+      },
+    });
+  }
+
+  chart.setOption(
+    {
+      backgroundColor: theme.bg,
+      legend: {
+        top: 0,
+        left: 0,
+        type: 'scroll',
+        itemGap: 14,
+        textStyle: { color: theme.textSecondary, fontSize: 11.5 },
+      },
+      grid: { top: 112, right: 56, bottom: 58, left: 58, containLabel: true },
+      dataZoom: [
+        { type: 'inside', start: 0, end: 100 },
+        {
+          type: 'slider',
+          height: 18,
+          bottom: 10,
+          borderColor: theme.axisLine,
+          textStyle: { color: theme.textMuted, fontSize: 10 },
+        },
+      ],
+      tooltip: {
+        ...baseTooltip(theme),
+        trigger: 'axis',
+        axisPointer: { type: 'line', lineStyle: { color: theme.axisLine, width: 1 } },
+        formatter: (params) => {
+          if (!params?.length) return '';
+          const idx = params[0].dataIndex;
+          const row = monthly[idx];
+          let out = `<div style="font-weight:700;margin-bottom:4px">${escapeHtml(fmtDate(params[0].axisValue))}</div>`;
+          out += `<div style="display:grid;grid-template-columns:auto auto;gap:2px 14px;font-family:${theme.fontMono};font-size:11.5px">`;
+          for (const p of params) {
+            if (!isFiniteNum(p.value)) continue;
+            const isDiesel = p.seriesIndex >= 4;
+            const valStr = isDiesel ? `${fmtRM(p.value, 2)}/L` : fmtSignedPct(p.value, 1);
+            out += `<span>${p.marker}${escapeHtml(p.seriesName)}</span><span style="text-align:right;font-weight:600">${valStr}</span>`;
+          }
+          if (row && isFiniteNum(row.sabah_minus_peninsular_pp)) {
+            out += `<span style="color:${theme.textMuted};border-top:1px solid ${theme.tooltipBorder};padding-top:3px;margin-top:2px">Sabah − Pen.</span>`;
+            out += `<span style="text-align:right;font-weight:600;border-top:1px solid ${theme.tooltipBorder};padding-top:3px;margin-top:2px">${fmtSignedPp(row.sabah_minus_peninsular_pp, 1)}</span>`;
+          }
+          out += `</div>`;
+          return out;
+        },
+      },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        boundaryGap: false,
+        axisLabel: {
+          color: theme.textMuted,
+          fontFamily: theme.fontMono,
+          fontSize: 10.5,
+          formatter: (v) => String(v).slice(0, 7),
+        },
+        axisLine: { lineStyle: { color: theme.axisLine } },
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: 'Transport CPI YoY (%)',
+          nameGap: 18,
+          nameTextStyle: { color: theme.textSecondary, fontSize: 11, align: 'left' },
+          scale: true,
+          axisLabel: {
+            color: theme.textMuted,
+            fontFamily: theme.fontMono,
+            fontSize: 11,
+            formatter: (v) => `${v}%`,
+          },
+          splitLine: { lineStyle: { color: theme.gridLine } },
+        },
+        {
+          type: 'value',
+          name: 'Diesel (RM/L)',
+          nameGap: 18,
+          nameTextStyle: { color: theme.textSecondary, fontSize: 11, align: 'right' },
+          min: (v) => Math.max(1.8, Math.floor((v.min - 0.15) * 10) / 10),
+          max: (v) => Math.ceil((v.max + 0.15) * 10) / 10,
+          axisLabel: {
+            color: theme.textMuted,
+            fontFamily: theme.fontMono,
+            fontSize: 11,
+            formatter: (v) => `RM${Number(v).toFixed(2)}`,
+          },
+          splitLine: { show: false },
+        },
+      ],
+      series: [
+        {
+          name: 'Sabah',
+          type: 'line',
+          yAxisIndex: 0,
+          showSymbol: false,
+          smooth: 0.15,
+          lineStyle: { width: 2.6, color: theme.crimson },
+          itemStyle: { color: theme.crimson },
+          data: monthly.map((r) => (isFiniteNum(r.sabah_transport_yoy) ? r.sabah_transport_yoy : null)),
+          markLine: { silent: true, symbol: 'none', data: markLines },
+        },
+        {
+          name: 'Sarawak',
+          type: 'line',
+          yAxisIndex: 0,
+          showSymbol: false,
+          smooth: 0.15,
+          lineStyle: { width: 2.0, color: theme.amber },
+          itemStyle: { color: theme.amber },
+          data: monthly.map((r) => (isFiniteNum(r.sarawak_transport_yoy) ? r.sarawak_transport_yoy : null)),
+        },
+        {
+          name: 'W.P. Labuan',
+          type: 'line',
+          yAxisIndex: 0,
+          showSymbol: false,
+          smooth: 0.15,
+          lineStyle: { width: 1.9, color: theme.violet },
+          itemStyle: { color: theme.violet },
+          data: monthly.map((r) => (isFiniteNum(r.labuan_transport_yoy) ? r.labuan_transport_yoy : null)),
+        },
+        {
+          name: 'Peninsular Avg',
+          type: 'line',
+          yAxisIndex: 0,
+          showSymbol: false,
+          smooth: 0.15,
+          lineStyle: { width: 2.2, color: theme.accentBlue },
+          itemStyle: { color: theme.accentBlue },
+          data: monthly.map((r) =>
+            isFiniteNum(r.peninsular_transport_yoy) ? r.peninsular_transport_yoy : null
+          ),
+        },
+        {
+          name: 'Diesel East MY (RM/L)',
+          type: 'line',
+          yAxisIndex: 1,
+          showSymbol: false,
+          step: 'end',
+          lineStyle: { width: 1.9, color: theme.emerald, type: 'dashed' },
+          itemStyle: { color: theme.emerald },
+          data: monthly.map((r) => (isFiniteNum(r.diesel_em_rm) ? r.diesel_em_rm : null)),
+        },
+        {
+          name: 'Diesel Peninsular (RM/L)',
+          type: 'line',
+          yAxisIndex: 1,
+          showSymbol: false,
+          step: 'end',
+          lineStyle: { width: 1.9, color: theme.slate, type: 'dotted' },
+          itemStyle: { color: theme.slate },
+          data: monthly.map((r) => (isFiniteNum(r.diesel_pen_rm) ? r.diesel_pen_rm : null)),
+        },
+      ],
     },
     true
   );

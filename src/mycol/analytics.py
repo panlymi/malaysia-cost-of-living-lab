@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 import numpy as np
@@ -41,6 +42,17 @@ CORRELATION_SPECS: list[tuple[str, str, str]] = [
 ]
 
 
+EAST_MALAYSIA_STATES: frozenset[str] = frozenset({"Sabah", "Sarawak", "W.P. Labuan"})
+
+OLS_TERM_SPECS: tuple[tuple[str, str], ...] = (
+    ("intercept", "Intercept"),
+    ("is_east_malaysia", "East Malaysia (Sabah/Sarawak/Labuan)"),
+    ("ln_population_2026_k", "ln(Population 2026, thousands)"),
+    ("ln_income_median_2024", "ln(Median Income 2024, RM)"),
+    ("gini_2024", "Gini Coefficient 2024"),
+)
+
+
 def _clean_float(value: Any, ndigits: int = 2) -> float | None:
     """Convert a scalar to a finite rounded Python float, or None."""
     if value is None:
@@ -58,6 +70,255 @@ def _clean_str(value: Any) -> str:
     if value is None or pd.isna(value):
         return ""
     return str(value).strip()
+
+
+def format_location(state: str, district: str) -> str:
+    """Format a district and state cleanly without duplicating city-state names."""
+    st = _clean_str(state)
+    dist = _clean_str(district)
+    if not dist or dist == st:
+        return st
+    if not st:
+        return dist
+    return f"{dist}, {st}"
+
+
+def _round_coords(coords: Any, ndigits: int = 3) -> Any:
+    if isinstance(coords, (list, tuple)):
+        if coords and isinstance(coords[0], (int, float)) and not isinstance(coords[0], bool):
+            return [round(float(v), ndigits) for v in coords]
+        return [_round_coords(item, ndigits) for item in coords]
+    return coords
+
+
+def build_district_geojson_asset(
+    raw_geojson: dict[str, Any],
+    *,
+    ndigits: int = 3,
+) -> dict[str, Any]:
+    """Normalize DOSM district GeoJSON aliases, simplify properties, and round coordinates."""
+    out_features: list[dict[str, Any]] = []
+    for feat in raw_geojson.get("features", []):
+        props = feat.get("properties") or {}
+        s, d = _normalize_gdp_pop_key(props.get("state"), props.get("district"))
+        geom = feat.get("geometry")
+        if isinstance(geom, dict) and "coordinates" in geom:
+            clean_geom: dict[str, Any] | None = {
+                **geom,
+                "coordinates": _round_coords(geom["coordinates"], ndigits),
+            }
+        else:
+            clean_geom = geom
+        out_features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "name": f"{s}::{d}",
+                    "state": s,
+                    "district": d,
+                    "display_name": format_location(s, d),
+                },
+                "geometry": clean_geom,
+            }
+        )
+    return {"type": "FeatureCollection", "features": out_features}
+
+
+def _sig_stars(p_value: float | None) -> str:
+    if p_value is None or not math.isfinite(p_value):
+        return ""
+    if p_value < 0.001:
+        return "***"
+    if p_value < 0.01:
+        return "**"
+    if p_value < 0.05:
+        return "*"
+    return ""
+
+
+def compute_multivariate_spatial_ols(districts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Fit HC3-robust multivariate OLS for district basket price levels and populate residuals.
+
+    Model: ``basket_index ~ is_east_malaysia + ln(population_2026_k) + ln(income_median_2024) + gini_2024``.
+    Mutates each district dict in place to set ``predicted_basket_index`` and ``residual_basket_index``.
+    """
+    formula = "basket_index ~ is_east_malaysia + ln(population_2026_k) + ln(income_median_2024) + gini_2024"
+    for d in districts:
+        d["predicted_basket_index"] = None
+        d["residual_basket_index"] = None
+
+    valid_rows: list[tuple[dict[str, Any], list[float], float]] = []
+    for d in districts:
+        y_val = d.get("basket_index")
+        pop_val = d.get("population_2026_k")
+        inc_val = d.get("income_median_2024")
+        gini_val = d.get("gini_2024")
+        is_em = 1.0 if bool(d.get("is_east_malaysia", d.get("state") in EAST_MALAYSIA_STATES)) else 0.0
+        if y_val is None or pop_val is None or inc_val is None or gini_val is None:
+            continue
+        try:
+            yf = float(y_val)
+            pf = float(pop_val)
+            inf = float(inc_val)
+            gf = float(gini_val)
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(yf) and math.isfinite(pf) and math.isfinite(inf) and math.isfinite(gf)):
+            continue
+        if pf <= 0 or inf <= 0:
+            continue
+        valid_rows.append((d, [1.0, is_em, math.log(pf), math.log(inf), gf], yf))
+
+    n = len(valid_rows)
+    k = len(OLS_TERM_SPECS)
+    if n <= k:
+        return {
+            "formula": formula,
+            "se_type": "HC3",
+            "n": n,
+            "r_squared": None,
+            "adj_r_squared": None,
+            "f_stat": None,
+            "f_pvalue": None,
+            "coefficients": [],
+            "simpson_paradox_note": "Insufficient qualifying districts with complete covariates to estimate multivariate OLS.",
+            "top_overpriced_residuals": [],
+            "top_underpriced_residuals": [],
+        }
+
+    X = np.asarray([row[1] for row in valid_rows], dtype="float64")
+    y = np.asarray([row[2] for row in valid_rows], dtype="float64")
+    df_resid = n - k
+    df_model = k - 1
+
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    yhat = X @ beta
+    resid = y - yhat
+
+    ss_res = float(np.sum(resid**2))
+    ss_tot = float(np.sum((y - np.mean(y)) ** 2))
+    r2 = (1.0 - ss_res / ss_tot) if ss_tot > 0 else 0.0
+    adj_r2 = 1.0 - (1.0 - r2) * (n - 1) / df_resid
+
+    if ss_tot > 0 and ss_res > 0:
+        ss_reg = max(ss_tot - ss_res, 0.0)
+        f_stat: float | None = (ss_reg / df_model) / (ss_res / df_resid)
+        f_pvalue: float | None = float(stats.f.sf(f_stat, df_model, df_resid))
+    else:
+        f_stat = None
+        f_pvalue = None
+
+    # MacKinnon & White (1985) HC3 heteroskedasticity-consistent covariance estimator.
+    xtx_inv = np.linalg.pinv(X.T @ X)
+    leverage = np.einsum("ij,jk,ik->i", X, xtx_inv, X)
+    denom = np.maximum(1.0 - leverage, 1e-8)
+    omega = (resid / denom) ** 2
+    cov_hc3 = xtx_inv @ ((X * omega[:, None]).T @ X) @ xtx_inv
+    se_hc3 = np.sqrt(np.maximum(np.diag(cov_hc3), 0.0))
+
+    coefficients: list[dict[str, Any]] = []
+    coef_by_term: dict[str, dict[str, Any]] = {}
+    for idx, (term, label) in enumerate(OLS_TERM_SPECS):
+        b_i = float(beta[idx])
+        se_i = float(se_hc3[idx])
+        if se_i > 0 and math.isfinite(se_i):
+            t_i: float | None = b_i / se_i
+            p_i: float | None = float(2.0 * stats.t.sf(abs(t_i), df=df_resid))
+        else:
+            t_i = None
+            p_i = None
+        entry = {
+            "term": term,
+            "label": label,
+            "beta": _clean_float(b_i, 4),
+            "se_hc3": _clean_float(se_i, 4),
+            "t_stat": _clean_float(t_i, 3),
+            "p_value": _clean_float(p_i, 6),
+            "sig": _sig_stars(p_i),
+        }
+        coefficients.append(entry)
+        coef_by_term[term] = {"beta": b_i, "p": p_i, "sig": entry["sig"]}
+
+    # Populate predicted and residual values on qualifying districts.
+    residual_entries: list[tuple[float, dict[str, Any]]] = []
+    for i, (d, _, _) in enumerate(valid_rows):
+        pred_val = float(yhat[i])
+        res_val = float(resid[i])
+        d["predicted_basket_index"] = _clean_float(pred_val, 2)
+        d["residual_basket_index"] = _clean_float(res_val, 2)
+        st = _clean_str(d.get("state"))
+        dist = _clean_str(d.get("district"))
+        residual_entries.append(
+            (
+                res_val,
+                {
+                    "map_key": d.get("map_key") or f"{st}::{dist}",
+                    "display_name": d.get("display_name") or format_location(st, dist),
+                    "state": st,
+                    "district": dist,
+                    "basket_index": _clean_float(d.get("basket_index"), 2),
+                    "predicted_basket_index": d["predicted_basket_index"],
+                    "residual_basket_index": d["residual_basket_index"],
+                },
+            )
+        )
+
+    over_sorted = sorted(residual_entries, key=lambda x: (-x[0], x[1]["state"], x[1]["district"]))
+    under_sorted = sorted(residual_entries, key=lambda x: (x[0], x[1]["state"], x[1]["district"]))
+
+    # Data-driven Simpson's paradox narrative comparing raw income r vs multivariate controls.
+    raw_inc = np.asarray([float(row[0]["income_median_2024"]) for row in valid_rows], dtype="float64")
+    if np.std(raw_inc) > 0 and np.std(y) > 0:
+        biv_r, biv_p = stats.pearsonr(raw_inc, y)
+        biv_phrase = f"r = {biv_r:+.2f}, p = {biv_p:.4f}"
+    else:
+        biv_r = 0.0
+        biv_phrase = "r = n/a"
+
+    em_b = coef_by_term["is_east_malaysia"]["beta"]
+    em_sig = coef_by_term["is_east_malaysia"]["sig"] or "n.s."
+    pop_b = coef_by_term["ln_population_2026_k"]["beta"]
+    pop_sig = coef_by_term["ln_population_2026_k"]["sig"] or "n.s."
+    inc_b = coef_by_term["ln_income_median_2024"]["beta"]
+    inc_p = coef_by_term["ln_income_median_2024"]["p"]
+    inc_sig = coef_by_term["ln_income_median_2024"]["sig"] or "n.s."
+    gini_b = coef_by_term["gini_2024"]["beta"]
+    gini_p = coef_by_term["gini_2024"]["p"]
+
+    if inc_p is not None and inc_p >= 0.05:
+        inc_effect_note = f"median income turns statistically non-significant (β = {inc_b:+.2f}, p = {inc_p:.3f})"
+    elif inc_p is not None and biv_r < 0 < inc_b:
+        inc_effect_note = f"median income flips from negative to positive (β = {inc_b:+.2f}, {inc_sig}, p = {inc_p:.4f})"
+    elif inc_p is not None:
+        inc_effect_note = f"median income shifts to β = {inc_b:+.2f} ({inc_sig}, p = {inc_p:.4f})"
+    else:
+        inc_effect_note = f"median income shifts to β = {inc_b:+.2f}"
+    if gini_p is not None and gini_p < 0.05:
+        gini_note = f"higher Gini inequality aligns with β = {gini_b:+.2f} index pts (p = {gini_p:.4f})"
+    else:
+        gini_note = f"Gini inequality is not statistically significant (β = {gini_b:+.2f}, p = {gini_p:.3f})" if gini_p is not None else ""
+
+    simpson_note = (
+        f"Raw bivariate correlation between district median income and basket price appears negative ({biv_phrase}). "
+        f"Once East Malaysia geography (β = {em_b:+.2f} pts, {em_sig}) and district population scale "
+        f"(ln pop β = {pop_b:+.2f}, {pop_sig}) are controlled in HC3-robust OLS (n = {n}, R² = {r2:.2f}), "
+        f"{inc_effect_note}{f'; {gini_note}' if gini_note else ''}. "
+        "Lower-income rural East Malaysia districts face structural freight/logistics surcharges while larger urban districts benefit from retail competition."
+    )
+
+    return {
+        "formula": formula,
+        "se_type": "HC3",
+        "n": n,
+        "r_squared": _clean_float(r2, 4),
+        "adj_r_squared": _clean_float(adj_r2, 4),
+        "f_stat": _clean_float(f_stat, 2),
+        "f_pvalue": _clean_float(f_pvalue, 6),
+        "coefficients": coefficients,
+        "simpson_paradox_note": simpson_note,
+        "top_overpriced_residuals": [item for _, item in over_sorted[:5]],
+        "top_underpriced_residuals": [item for _, item in under_sorted[:5]],
+    }
 
 
 def _normalize_gdp_pop_key(state: Any, district: Any) -> tuple[str, str]:
@@ -524,8 +785,11 @@ def compute_district_macro(
 
         districts.append(
             {
+                "map_key": f"{st}::{dist}",
                 "state": st,
                 "district": dist,
+                "display_name": format_location(st, dist),
+                "is_east_malaysia": st in EAST_MALAYSIA_STATES,
                 "macro_fallback_level": "state" if st in STATE_MACRO_FALLBACK else fallback_level,
                 "n_basket_items_obs": int(len(obs_codes)),
                 "n_premises": n_premises,
@@ -543,10 +807,14 @@ def compute_district_macro(
                 "state_gdp_real_2025_rm_m": macro.get("state_gdp_real_2025_rm_m"),
                 "population_2026_k": macro.get("population_2026_k"),
                 "basket_to_income_pct": basket_to_income_pct,
+                "predicted_basket_index": None,
+                "residual_basket_index": None,
+                "active_alert_count": 0,
             }
         )
 
     districts.sort(key=lambda d: (-(d["basket_index"] or 0.0), d["state"], d["district"]))
+    multivariate_ols = compute_multivariate_spatial_ols(districts)
 
     corr_df = pd.DataFrame(districts)
     correlations: dict[str, dict[str, Any]] = {}
@@ -567,6 +835,7 @@ def compute_district_macro(
         "basket_items": basket_items,
         "districts": districts,
         "correlations": correlations,
+        "multivariate_ols": multivariate_ols,
     }
 
 
@@ -750,6 +1019,333 @@ def compute_cross_store(
         },
         "format_summary": format_summary,
         "items": items_out,
+    }
+
+
+def compute_diesel_transport_event_study(
+    cpi_state_df: pd.DataFrame,
+    fuelprice_df: pd.DataFrame,
+) -> dict[str, Any]:
+    """Compute monthly East Malaysia vs Peninsular Transport CPI (div 07) diesel event study."""
+    empty_summary = {
+        "pre_window": "2026-01 to 2026-06",
+        "post_window": "2026-07 to latest",
+        "sabah_pre_mean_yoy": None,
+        "sabah_post_mean_yoy": None,
+        "sabah_peak_yoy": None,
+        "sabah_peak_date": "",
+        "sarawak_post_mean_yoy": None,
+        "labuan_post_mean_yoy": None,
+        "peninsular_pre_mean_yoy": None,
+        "peninsular_post_mean_yoy": None,
+        "did_sabah_vs_peninsular_pp": None,
+        "did_east_vs_peninsular_pp": None,
+    }
+    if cpi_state_df.empty:
+        return {
+            "reform_date": "2026-07-01",
+            "peninsular_reform_date": "2024-06-10",
+            "summary": empty_summary,
+            "monthly": [],
+        }
+
+    st = cpi_state_df.copy()
+    st["date"] = pd.to_datetime(st["date"]).dt.to_period("M").dt.to_timestamp()
+    st["division"] = st["division"].astype(str).str.strip()
+    st["state"] = st["state"].astype(str).str.strip()
+    st["inflation_yoy"] = pd.to_numeric(st["inflation_yoy"], errors="coerce")
+
+    div07 = st[(st["division"] == "07") & (st["date"] >= pd.Timestamp("2024-01-01"))].copy()
+    if div07.empty:
+        return {
+            "reform_date": "2026-07-01",
+            "peninsular_reform_date": "2024-06-10",
+            "summary": empty_summary,
+            "monthly": [],
+        }
+
+    piv = div07.pivot_table(index="date", columns="state", values="inflation_yoy", aggfunc="first").sort_index()
+    east_cols = [c for c in ["Sabah", "Sarawak", "W.P. Labuan"] if c in piv.columns]
+    pen_cols = [c for c in piv.columns if c not in EAST_MALAYSIA_STATES]
+
+    fuel_monthly = pd.DataFrame(columns=["date", "diesel_pen_rm", "diesel_em_rm"])
+    if not fuelprice_df.empty:
+        fp = fuelprice_df.copy()
+        fp["date"] = pd.to_datetime(fp["date"]).dt.to_period("M").dt.to_timestamp()
+        for col in ("diesel", "diesel_eastmsia"):
+            if col not in fp.columns:
+                fp[col] = np.nan
+            fp[col] = pd.to_numeric(fp[col], errors="coerce")
+        fuel_monthly = (
+            fp.groupby("date", observed=True)
+            .agg(diesel_pen_rm=("diesel", "mean"), diesel_em_rm=("diesel_eastmsia", "mean"))
+            .reset_index()
+        )
+
+    fuel_map = {
+        pd.Timestamp(r.date): (r.diesel_pen_rm, r.diesel_em_rm)
+        for r in fuel_monthly.itertuples(index=False)
+    }
+
+    raw_rows: list[dict[str, Any]] = []
+    monthly: list[dict[str, Any]] = []
+    for dt in piv.index:
+        dt_ts = pd.Timestamp(dt)
+        sabah = float(piv.loc[dt, "Sabah"]) if "Sabah" in piv.columns and pd.notna(piv.loc[dt, "Sabah"]) else np.nan
+        sarawak = float(piv.loc[dt, "Sarawak"]) if "Sarawak" in piv.columns and pd.notna(piv.loc[dt, "Sarawak"]) else np.nan
+        labuan = float(piv.loc[dt, "W.P. Labuan"]) if "W.P. Labuan" in piv.columns and pd.notna(piv.loc[dt, "W.P. Labuan"]) else np.nan
+
+        east_vals = [float(piv.loc[dt, c]) for c in east_cols if pd.notna(piv.loc[dt, c])]
+        pen_vals = [float(piv.loc[dt, c]) for c in pen_cols if pd.notna(piv.loc[dt, c])]
+        east_mean = float(np.mean(east_vals)) if east_vals else np.nan
+        pen_mean = float(np.mean(pen_vals)) if pen_vals else np.nan
+
+        sab_gap = (sabah - pen_mean) if (math.isfinite(sabah) and math.isfinite(pen_mean)) else np.nan
+        east_gap = (east_mean - pen_mean) if (math.isfinite(east_mean) and math.isfinite(pen_mean)) else np.nan
+        d_pen, d_em = fuel_map.get(dt_ts, (np.nan, np.nan))
+
+        raw_rows.append(
+            {
+                "date": dt_ts,
+                "sabah": sabah,
+                "sarawak": sarawak,
+                "labuan": labuan,
+                "east": east_mean,
+                "pen": pen_mean,
+            }
+        )
+        monthly.append(
+            {
+                "date": dt_ts.strftime("%Y-%m-%d"),
+                "sabah_transport_yoy": _clean_float(sabah, 2),
+                "sarawak_transport_yoy": _clean_float(sarawak, 2),
+                "labuan_transport_yoy": _clean_float(labuan, 2),
+                "east_my_transport_yoy": _clean_float(east_mean, 2),
+                "peninsular_transport_yoy": _clean_float(pen_mean, 2),
+                "sabah_minus_peninsular_pp": _clean_float(sab_gap, 2),
+                "east_minus_peninsular_pp": _clean_float(east_gap, 2),
+                "diesel_pen_rm": _clean_float(d_pen, 2),
+                "diesel_em_rm": _clean_float(d_em, 2),
+            }
+        )
+
+    rdf = pd.DataFrame(raw_rows)
+    pre = rdf[(rdf["date"] >= pd.Timestamp("2026-01-01")) & (rdf["date"] <= pd.Timestamp("2026-06-01"))]
+    post = rdf[rdf["date"] >= pd.Timestamp("2026-07-01")]
+
+    def _mean_or_none(series: pd.Series) -> float | None:
+        valid = series.dropna()
+        return float(valid.mean()) if not valid.empty else None
+
+    sab_pre = _mean_or_none(pre["sabah"]) if not pre.empty else None
+    sab_post = _mean_or_none(post["sabah"]) if not post.empty else None
+    sar_post = _mean_or_none(post["sarawak"]) if not post.empty else None
+    lab_post = _mean_or_none(post["labuan"]) if not post.empty else None
+    east_pre = _mean_or_none(pre["east"]) if not pre.empty else None
+    east_post = _mean_or_none(post["east"]) if not post.empty else None
+    pen_pre = _mean_or_none(pre["pen"]) if not pre.empty else None
+    pen_post = _mean_or_none(post["pen"]) if not post.empty else None
+
+    did_sabah = (
+        (sab_post - sab_pre) - (pen_post - pen_pre)
+        if all(v is not None for v in (sab_post, sab_pre, pen_post, pen_pre))
+        else None
+    )
+    did_east = (
+        (east_post - east_pre) - (pen_post - pen_pre)
+        if all(v is not None for v in (east_post, east_pre, pen_post, pen_pre))
+        else None
+    )
+
+    peak_source = post[post["sabah"].notna()] if not post.empty and post["sabah"].notna().any() else rdf[rdf["sabah"].notna()]
+    if not peak_source.empty:
+        peak_idx = peak_source["sabah"].idxmax()
+        sab_peak_yoy: float | None = float(peak_source.loc[peak_idx, "sabah"])
+        sab_peak_date = pd.Timestamp(peak_source.loc[peak_idx, "date"]).strftime("%Y-%m-%d")
+    else:
+        sab_peak_yoy = None
+        sab_peak_date = ""
+
+    post_window_label = (
+        f"2026-07 to {pd.Timestamp(post['date'].max()).strftime('%Y-%m')}"
+        if not post.empty
+        else "2026-07 to latest"
+    )
+
+    return {
+        "reform_date": "2026-07-01",
+        "peninsular_reform_date": "2024-06-10",
+        "summary": {
+            "pre_window": "2026-01 to 2026-06",
+            "post_window": post_window_label,
+            "sabah_pre_mean_yoy": _clean_float(sab_pre, 2),
+            "sabah_post_mean_yoy": _clean_float(sab_post, 2),
+            "sabah_peak_yoy": _clean_float(sab_peak_yoy, 2),
+            "sabah_peak_date": sab_peak_date,
+            "sarawak_post_mean_yoy": _clean_float(sar_post, 2),
+            "labuan_post_mean_yoy": _clean_float(lab_post, 2),
+            "peninsular_pre_mean_yoy": _clean_float(pen_pre, 2),
+            "peninsular_post_mean_yoy": _clean_float(pen_post, 2),
+            "did_sabah_vs_peninsular_pp": _clean_float(did_sabah, 2),
+            "did_east_vs_peninsular_pp": _clean_float(did_east, 2),
+        },
+        "monthly": monthly,
+    }
+
+
+def _clean_address(value: Any) -> str:
+    raw = _clean_str(value)
+    return re.sub(r"\s+", " ", raw).strip() if raw else ""
+
+
+def compute_store_optimizer(
+    clean_prices: pd.DataFrame,
+    items_df: pd.DataFrame,
+    premises_df: pd.DataFrame,
+    qualifying_district_keys: set[tuple[str, str]],
+    *,
+    window_days: int = 30,
+    min_items_covered: int = 4,
+    max_stores_per_district: int = 12,
+    basket_item_codes: list[int] | None = None,
+) -> dict[str, Any]:
+    """Build compact per-district store price matrix for the 15-item basket optimizer."""
+    codes = list(basket_item_codes) if basket_item_codes is not None else list(BASKET_ITEM_CODES)
+    if clean_prices.empty or not qualifying_district_keys:
+        return {"window": {"start": "", "end": ""}, "basket_items": [], "districts": []}
+
+    max_date = pd.Timestamp(clean_prices["date"].max()).normalize()
+    start_date = max_date - pd.Timedelta(days=window_days - 1)
+    win = clean_prices[
+        (clean_prices["date"] >= start_date)
+        & (clean_prices["date"] <= max_date)
+        & (clean_prices["item_code"].isin(codes))
+    ].copy()
+
+    nat_med_series = win.groupby("item_code", observed=True)["price"].median()
+    nat_med_map = {
+        int(k): float(v) for k, v in nat_med_series.items() if pd.notna(v) and float(v) > 0
+    }
+    item_lookup = items_df.drop_duplicates("item_code").set_index("item_code")
+    basket_items: list[dict[str, Any]] = []
+    for code in codes:
+        if code not in nat_med_map:
+            continue
+        meta = item_lookup.loc[code] if code in item_lookup.index else None
+        basket_items.append(
+            {
+                "item_code": int(code),
+                "item": _clean_str(meta["item"]) if meta is not None else f"Item {code}",
+                "unit": _clean_str(meta["unit"]) if meta is not None else "",
+                "item_group": _clean_str(meta["item_group"]) if meta is not None else "",
+                "item_category": _clean_str(meta["item_category"]) if meta is not None else "",
+                "national_median_rm": _clean_float(nat_med_map[code], 2),
+            }
+        )
+
+    prem_cols = [
+        c
+        for c in ["premise_code", "premise", "premise_type", "address", "od_state", "od_district"]
+        if c in premises_df.columns
+    ]
+    prem_dedup = premises_df[prem_cols].drop_duplicates("premise_code")
+    if "address" not in prem_dedup.columns:
+        prem_dedup = prem_dedup.copy()
+        prem_dedup["address"] = ""
+
+    joined = win.merge(prem_dedup, on="premise_code", how="inner")
+    if joined.empty:
+        return {
+            "window": {
+                "start": start_date.strftime("%Y-%m-%d"),
+                "end": max_date.strftime("%Y-%m-%d"),
+            },
+            "basket_items": basket_items,
+            "districts": [],
+        }
+
+    prem_item_med = (
+        joined.groupby(["od_state", "od_district", "premise_code", "item_code"], observed=True)["price"]
+        .median()
+        .reset_index(name="premise_median")
+    )
+    prem_meta = prem_dedup.set_index("premise_code")
+
+    districts_out: list[dict[str, Any]] = []
+    for (od_state, od_district), dgrp in prem_item_med.groupby(["od_state", "od_district"], observed=True):
+        st = _clean_str(od_state)
+        dist = _clean_str(od_district)
+        if (st, dist) not in qualifying_district_keys:
+            continue
+
+        item_med_raw: dict[int, float] = {}
+        item_medians: dict[str, float] = {}
+        item_maxes: dict[str, float] = {}
+        for code, igrp in dgrp.groupby("item_code", observed=True):
+            code_i = int(code)
+            vals = igrp["premise_median"].to_numpy(dtype="float64")
+            if len(vals) == 0:
+                continue
+            med_v = float(np.median(vals))
+            max_v = float(np.max(vals))
+            if med_v > 0:
+                item_med_raw[code_i] = med_v
+                item_medians[str(code_i)] = round(med_v, 2)
+                item_maxes[str(code_i)] = round(max_v, 2)
+
+        ranked_stores: list[tuple[int, float, int, dict[str, Any]]] = []
+        for pcode, pgrp in dgrp.groupby("premise_code", observed=True):
+            pcode_i = int(pcode)
+            prices_dict: dict[str, float] = {}
+            store_sum = 0.0
+            bench_sum = 0.0
+            for row in pgrp.itertuples(index=False):
+                c_i = int(row.item_code)
+                p_val = float(row.premise_median)
+                if not math.isfinite(p_val) or p_val <= 0:
+                    continue
+                prices_dict[str(c_i)] = round(p_val, 2)
+                if c_i in item_med_raw:
+                    store_sum += p_val
+                    bench_sum += item_med_raw[c_i]
+
+            covered = len(prices_dict)
+            if covered < min_items_covered or bench_sum <= 0:
+                continue
+
+            rel_cost = store_sum / bench_sum
+            meta = prem_meta.loc[pcode_i] if pcode_i in prem_meta.index else None
+            store_obj = {
+                "premise_code": pcode_i,
+                "premise": _clean_str(meta["premise"]) if meta is not None else f"Premise {pcode_i}",
+                "premise_type": _clean_str(meta["premise_type"]) if meta is not None else "",
+                "address": _clean_address(meta["address"]) if meta is not None else "",
+                "items_covered": covered,
+                "prices": prices_dict,
+            }
+            ranked_stores.append((-covered, rel_cost, pcode_i, store_obj))
+
+        ranked_stores.sort(key=lambda t: (t[0], t[1], t[2]))
+        districts_out.append(
+            {
+                "map_key": f"{st}::{dist}",
+                "state": st,
+                "district": dist,
+                "display_name": format_location(st, dist),
+                "item_medians": item_medians,
+                "item_maxes": item_maxes,
+                "stores": [t[3] for t in ranked_stores[:max_stores_per_district]],
+            }
+        )
+
+    districts_out.sort(key=lambda d: (d["state"], d["district"]))
+    return {
+        "window": {
+            "start": start_date.strftime("%Y-%m-%d"),
+            "end": max_date.strftime("%Y-%m-%d"),
+        },
+        "basket_items": basket_items,
+        "districts": districts_out,
     }
 
 

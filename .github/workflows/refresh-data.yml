@@ -37,6 +37,84 @@ jobs:
       - name: Build analytics snapshots
         run: uv run python -m mycol.build_snapshots
 
+      - name: Send optional anomaly webhook notification
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          if [ -z "$ALERT_WEBHOOK_URL" ]; then
+            echo "ALERT_WEBHOOK_URL secret not configured; skipping webhook notification."
+            exit 0
+          fi
+          uv run python - <<'PY' || echo "::warning::Webhook delivery failed"
+          import json
+          import os
+          import urllib.request
+          from pathlib import Path
+
+          webhook_url = os.environ["ALERT_WEBHOOK_URL"].strip()
+          if not webhook_url:
+              raise SystemExit(0)
+
+          anomalies_path = Path("web/data/anomalies.json")
+          if not anomalies_path.exists():
+              print("::warning::web/data/anomalies.json not found; skipping webhook.")
+              raise SystemExit(0)
+
+          data = json.loads(anomalies_path.read_text(encoding="utf-8"))
+          summary = data.get("summary", {})
+          window = data.get("recent_window", {})
+          alerts = data.get("alerts", [])
+
+          total = summary.get("total_alerts", 0)
+          critical = summary.get("critical", 0)
+          high = summary.get("high", 0)
+          watch = summary.get("watch", 0)
+          abnormal = summary.get("abnormal_shock", "N/A")
+          seasonal = summary.get("monsoon_seasonal", "N/A")
+          win_label = f"{window.get('start', '?')} to {window.get('end', '?')}"
+
+          lines = [
+              f"**Malaysia Cost-of-Living Lab — Daily Price Anomaly Digest** ({win_label})",
+              f"Alerts: **{total}** total | **{critical}** CRITICAL | **{high}** HIGH | **{watch}** WATCH | Abnormal shocks: **{abnormal}** | Monsoon seasonal: **{seasonal}**",
+              "",
+              "**Top 5 spikes:**",
+          ]
+          for idx, alert in enumerate(alerts[:5], start=1):
+              loc = alert.get("display_location") or (
+                  alert["state"]
+                  if alert.get("district") == alert.get("state")
+                  else f"{alert.get('district', '?')}, {alert.get('state', '?')}"
+              )
+              item = alert.get("item", "Unknown item")
+              sev = alert.get("severity", "?")
+              pct = float(alert.get("pct_vs_baseline") or 0.0)
+              recent_rm = float(alert.get("recent_median_rm") or 0.0)
+              flag = alert.get("seasonality_flag")
+              flag_suffix = f" [{flag}]" if flag else ""
+              lines.append(
+                  f"{idx}. [{sev}] {item} ({loc}): +{pct:.1f}% (RM {recent_rm:.2f}){flag_suffix}"
+              )
+
+          lines.extend([
+              "",
+              "Dashboard: https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts",
+              "RSS Feed: https://panlymi.github.io/malaysia-cost-of-living-lab/alerts.xml",
+          ])
+          message = "\n".join(lines)
+          payload = json.dumps({"content": message, "text": message}).encode("utf-8")
+          req = urllib.request.Request(
+              webhook_url,
+              data=payload,
+              headers={
+                  "Content-Type": "application/json",
+                  "User-Agent": "malaysia-cost-of-living-lab-bot/2.0",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print(f"Webhook delivered (HTTP {resp.status}).")
+          PY
+
       - name: Append anomaly digest to step summary
         if: always()
         run: |
@@ -54,11 +132,14 @@ jobs:
           if [ -d web/data ]; then
             git add -A -- web/data/
           fi
+          if [ -f web/alerts.xml ]; then
+            git add -- web/alerts.xml
+          fi
           if [ -f reports/anomaly_digest.md ]; then
             git add -- reports/anomaly_digest.md
           fi
 
-          if [ -n "$(git status --porcelain -- web/data/ reports/anomaly_digest.md)" ]; then
+          if [ -n "$(git status --porcelain -- web/data/ web/alerts.xml reports/anomaly_digest.md)" ]; then
             git commit -m "chore(data): refresh live snapshots ($(date -u +%Y-%m-%d))"
             git push
           else

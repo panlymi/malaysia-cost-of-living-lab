@@ -1,4 +1,4 @@
-"""CLI pipeline building all 6 strict-JSON dashboard snapshots and anomaly digest."""
+"""CLI pipeline building all strict-JSON v2.0 dashboard snapshots, GeoJSON, RSS feed, and digest."""
 
 from __future__ import annotations
 
@@ -14,16 +14,23 @@ import pandas as pd
 
 from mycol.analytics import (
     _build_macro_lookup,
+    build_district_geojson_asset,
     compute_cpi_macro,
     compute_cross_store,
     compute_crosswalk_coverage,
+    compute_diesel_transport_event_study,
     compute_district_macro,
+    compute_store_optimizer,
     quarantine_outliers,
 )
-from mycol.anomalies import detect_anomalies, format_anomaly_digest
-from mycol.config import REPORTS_DIR, WEB_DATA_DIR
+from mycol.anomalies import build_rss_feed, detect_anomalies, format_anomaly_digest
+from mycol.config import REPORTS_DIR, SITE_URL, WEB_DATA_DIR
 from mycol.fuel_model import build_fuel_subsidy_snapshot
-from mycol.ingest import load_all_data
+from mycol.ingest import (
+    fetch_district_geojson,
+    fetch_pricecatcher_yoy_prior,
+    load_all_data,
+)
 
 
 def _sanitize_json(obj: Any) -> Any:
@@ -70,8 +77,9 @@ def build_all_snapshots(
     refresh: bool = False,
     web_data_dir: Path = WEB_DATA_DIR,
     reports_dir: Path = REPORTS_DIR,
+    rss_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Load data, run all analytics modules, and emit JSON snapshots + Markdown digest."""
+    """Load data, run all analytics modules, and emit JSON snapshots, GeoJSON, RSS, and digest."""
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     data = load_all_data(months=months, refresh=refresh)
 
@@ -79,6 +87,10 @@ def build_all_snapshots(
     raw_prices = pc["prices"]
     items_df = pc["items"]
     premises_df = pc["premises"]
+
+    raw_geojson = fetch_district_geojson(refresh=refresh)
+    geojson_asset = build_district_geojson_asset(raw_geojson)
+    prior_year_prices = fetch_pricecatcher_yoy_prior(pc["months"], refresh=refresh)
 
     clean_prices, quarantined_samples, quarantined_count = quarantine_outliers(
         raw_prices, items_df, premises_df
@@ -91,6 +103,11 @@ def build_all_snapshots(
     cpi_macro = compute_cpi_macro(
         data["cpi_headline"], data["cpi_core"], data["cpi_state_inflation"]
     )
+    event_study = compute_diesel_transport_event_study(
+        data["cpi_state_inflation"], data["fuelprice"]
+    )
+    cpi_macro["event_study_diesel_transport"] = event_study
+
     fuel_subsidy = build_fuel_subsidy_snapshot(data["fuelprice"])
     anomalies = detect_anomalies(
         clean_prices,
@@ -98,8 +115,28 @@ def build_all_snapshots(
         premises_df,
         quarantined_samples=quarantined_samples,
         quarantined_count=quarantined_count,
+        prior_year_prices=prior_year_prices,
         generated_at=generated_at,
     )
+
+    # Join active alert counts per canonical (state, district) into district_macro.
+    alert_counts: dict[tuple[str, str], int] = {}
+    for alert in anomalies["alerts"]:
+        key = (alert["state"], alert["district"])
+        alert_counts[key] = alert_counts.get(key, 0) + 1
+    for dist_row in district_macro["districts"]:
+        dist_row["active_alert_count"] = alert_counts.get((dist_row["state"], dist_row["district"]), 0)
+
+    qualifying_keys = {(d["state"], d["district"]) for d in district_macro["districts"]}
+    store_optimizer = compute_store_optimizer(
+        clean_prices, items_df, premises_df, qualifying_keys
+    )
+    geojson_keys = {
+        (f["properties"]["state"], f["properties"]["district"])
+        for f in geojson_asset.get("features", [])
+    }
+    geojson_matched = len(qualifying_keys & geojson_keys)
+    store_optimizer_stores = sum(len(d["stores"]) for d in store_optimizer["districts"])
 
     # Extract headline KPIs cleanly.
     latest_cpi_row = cpi_macro["monthly_series"][-1] if cpi_macro["monthly_series"] else {}
@@ -161,6 +198,15 @@ def build_all_snapshots(
             "anomaly_critical_count": anomalies["summary"]["critical"],
             "anomaly_high_count": anomalies["summary"]["high"],
             "anomaly_watch_count": anomalies["summary"]["watch"],
+            "anomaly_abnormal_shock_count": anomalies["summary"]["abnormal_shock"],
+            "sabah_transport_peak_yoy_pct": event_study["summary"]["sabah_peak_yoy"],
+        },
+        "v2_features": {
+            "geojson_districts_matched": int(geojson_matched),
+            "multivariate_ols_r2": district_macro["multivariate_ols"]["r_squared"],
+            "store_optimizer_stores": int(store_optimizer_stores),
+            "prior_year_seasonality_enabled": bool(anomalies["prior_year_window"]["available"]),
+            "rss_feed_path": "alerts.xml",
         },
         "methodological_note": (
             "Official DOSM CPI measures expenditure-weighted temporal inflation (COICOP 2018, 2010=100) "
@@ -176,10 +222,20 @@ def build_all_snapshots(
         "cpi_macro.json": cpi_macro,
         "fuel_subsidy.json": fuel_subsidy,
         "anomalies.json": anomalies,
+        "store_optimizer.json": store_optimizer,
+        "malaysia_districts.geojson": geojson_asset,
     }
     file_sizes: dict[str, int] = {}
     for fname, payload in outputs.items():
         file_sizes[fname] = _write_json(web_data_dir / fname, payload)
+
+    rss_xml = build_rss_feed(anomalies, site_url=SITE_URL)
+    target_rss = rss_path if rss_path is not None else (web_data_dir.parent / "alerts.xml")
+    target_rss.parent.mkdir(parents=True, exist_ok=True)
+    tmp_rss = target_rss.with_suffix(target_rss.suffix + ".part")
+    tmp_rss.write_text(rss_xml, encoding="utf-8")
+    tmp_rss.replace(target_rss)
+    file_sizes["alerts.xml"] = len(rss_xml.encode("utf-8"))
 
     digest_md = format_anomaly_digest(anomalies)
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -194,8 +250,11 @@ def build_all_snapshots(
         "cpi_macro": cpi_macro,
         "fuel_subsidy": fuel_subsidy,
         "anomalies": anomalies,
+        "store_optimizer": store_optimizer,
+        "geojson_asset": geojson_asset,
         "file_sizes": file_sizes,
         "digest_path": str(digest_path),
+        "rss_path": str(target_rss),
     }
 
 
@@ -255,12 +314,23 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(
         f"Anomalies:           CRITICAL={kpis['anomaly_critical_count']}, "
-        f"HIGH={kpis['anomaly_high_count']}, WATCH={kpis['anomaly_watch_count']}"
+        f"HIGH={kpis['anomaly_high_count']}, WATCH={kpis['anomaly_watch_count']} | "
+        f"Shock={kpis['anomaly_abnormal_shock_count']}, "
+        f"Seasonal={result['anomalies']['summary']['monsoon_seasonal']}, "
+        f"NoPrior={result['anomalies']['summary']['no_prior_benchmark']}"
     )
-    print("JSON outputs:")
+    print(
+        f"v2.0 features:       GeoJSON matched={meta['v2_features']['geojson_districts_matched']}/{meta['districts_covered']}, "
+        f"OLS R2={meta['v2_features']['multivariate_ols_r2']}, "
+        f"Sabah transport peak={kpis['sabah_transport_peak_yoy_pct']}%, "
+        f"Store optimizer stores={meta['v2_features']['store_optimizer_stores']}"
+    )
+    print("Outputs:")
     for fname, nbytes in sizes.items():
-        print(f"  - web/data/{fname}: {nbytes / 1024:.1f} KB")
+        prefix = "web/" if fname == "alerts.xml" else "web/data/"
+        print(f"  - {prefix}{fname}: {nbytes / 1024:.1f} KB")
     print(f"Digest:              {result['digest_path']}")
+    print(f"RSS feed:            {result['rss_path']}")
     return 0
 
 

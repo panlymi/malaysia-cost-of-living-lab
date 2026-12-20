@@ -19,6 +19,9 @@ dependencies = [
 dev = [
     "pytest>=8.0",
 ]
+report = [
+    "matplotlib>=3.9",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mycol"]

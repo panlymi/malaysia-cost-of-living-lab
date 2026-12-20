@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -14,6 +16,7 @@ import requests
 from mycol.config import (
     DATA_CATALOGUE_API,
     DATA_RAW_DIR,
+    DOSM_DISTRICT_GEOJSON_URL,
     DOSM_STORAGE_BASE,
     OPENDOSM_API,
     PRICECATCHER_BASE,
@@ -565,17 +568,8 @@ def discover_latest_pricecatcher_months(
     return sorted(found)
 
 
-def clean_pricecatcher_tables(
-    prices_df: pd.DataFrame,
-    items_df: pd.DataFrame,
-    premises_df: pd.DataFrame,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, int, int]:
-    """Apply PriceCatcher hygiene rules and district crosswalk.
-
-    Returns ``(clean_prices, clean_items, clean_premises, raw_rows, clean_rows)``.
-    """
-    raw_rows = int(len(prices_df))
-
+def _clean_prices_frame(prices_df: pd.DataFrame) -> pd.DataFrame:
+    """Apply standard PriceCatcher hygiene rules to a prices DataFrame."""
     clean_prices = prices_df.copy()
     if "date" in clean_prices.columns:
         clean_prices["date"] = pd.to_datetime(clean_prices["date"], errors="coerce")
@@ -599,7 +593,20 @@ def clean_pricecatcher_tables(
         clean_prices["item_code"] = clean_prices["item_code"].astype("int64")
     if "premise_code" in clean_prices.columns:
         clean_prices["premise_code"] = clean_prices["premise_code"].astype("int64")
-    clean_prices = clean_prices.reset_index(drop=True)
+    return clean_prices.reset_index(drop=True)
+
+
+def clean_pricecatcher_tables(
+    prices_df: pd.DataFrame,
+    items_df: pd.DataFrame,
+    premises_df: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, int, int]:
+    """Apply PriceCatcher hygiene rules and district crosswalk.
+
+    Returns ``(clean_prices, clean_items, clean_premises, raw_rows, clean_rows)``.
+    """
+    raw_rows = int(len(prices_df))
+    clean_prices = _clean_prices_frame(prices_df)
     clean_rows = int(len(clean_prices))
 
     clean_items = _strip_string_columns(items_df)
@@ -674,6 +681,70 @@ def fetch_pricecatcher(
         "raw_rows": raw_rows,
         "clean_rows": clean_rows,
     }
+
+
+def fetch_district_geojson(
+    *,
+    refresh: bool = False,
+    session: requests.Session | None = None,
+) -> dict[str, Any]:
+    """Download and cache the official DOSM administrative district GeoJSON."""
+    cache_path = DATA_RAW_DIR / "administrative_2_district.geojson"
+    own_session = session is None
+    sess = session or _make_session()
+    try:
+        _download_file(sess, DOSM_DISTRICT_GEOJSON_URL, cache_path, refresh=refresh, timeout=120)
+    finally:
+        if own_session:
+            sess.close()
+    return json.loads(cache_path.read_text(encoding="utf-8"))
+
+
+def _shift_ym_back_one_year(ym: str) -> str:
+    match = re.fullmatch(r"(\d{4})-(\d{2})", ym.strip())
+    if not match:
+        raise ValueError(f"Expected YYYY-MM month string, got {ym!r}")
+    year, month = int(match.group(1)), int(match.group(2))
+    if not (1 <= month <= 12):
+        raise ValueError(f"Invalid month in {ym!r}")
+    return f"{year - 1:04d}-{month:02d}"
+
+
+def fetch_pricecatcher_yoy_prior(
+    months: list[str],
+    *,
+    refresh: bool = False,
+    session: requests.Session | None = None,
+) -> pd.DataFrame | None:
+    """Download and clean prior-year PriceCatcher monthly Parquet files for YoY seasonality.
+
+    Returns ``None`` gracefully if no prior-year files are available (e.g. HTTP 404 or network error).
+    """
+    if not months:
+        return None
+
+    prior_months = sorted({_shift_ym_back_one_year(m) for m in months})
+    own_session = session is None
+    sess = session or _make_session()
+    frames: list[pd.DataFrame] = []
+    try:
+        for prior_ym in prior_months:
+            url = f"{PRICECATCHER_BASE}/pricecatcher_{prior_ym}.parquet"
+            dest = DATA_RAW_DIR / f"pricecatcher_{prior_ym}.parquet"
+            try:
+                _download_file(sess, url, dest, refresh=refresh, timeout=120)
+                frames.append(pd.read_parquet(dest))
+            except (requests.RequestException, OSError) as exc:
+                logger.warning("Skipping prior-year PriceCatcher %s: %s", prior_ym, exc)
+    finally:
+        if own_session:
+            sess.close()
+
+    if not frames:
+        return None
+
+    combined = pd.concat(frames, ignore_index=True)
+    return _clean_prices_frame(combined)
 
 
 def load_all_data(months: list[str] | None = None, refresh: bool = False) -> dict[str, Any]:

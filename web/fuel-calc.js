@@ -155,22 +155,55 @@ export function buildFuelCurveModel(fuelData, state) {
   };
 }
 
+const VEHICLE_PRESETS = [
+  { id: 'bezza', label: 'Perodua Bezza · 5.0 L/100km', fuelType: 'ron95', lPer100: 5.0 },
+  { id: 'myvi', label: 'Perodua Myvi · 5.5 L/100km', fuelType: 'ron95', lPer100: 5.5 },
+  { id: 'city', label: 'Honda City · 6.0 L/100km', fuelType: 'ron95', lPer100: 6.0 },
+  { id: 'x50', label: 'Proton X50 · 6.8 L/100km', fuelType: 'ron95', lPer100: 6.8 },
+  { id: 'hilux', label: 'Toyota Hilux Diesel · 9.2 L/100km', fuelType: 'diesel', lPer100: 9.2 },
+  { id: 'dmax', label: 'Isuzu D-Max / Ranger · 8.5 L/100km', fuelType: 'diesel', lPer100: 8.5 },
+  { id: 'custom', label: 'Custom', fuelType: null, lPer100: null },
+];
+
 /**
- * Initialize interactive DOM controls and archetype cards for Tab 3.
+ * Initialize interactive DOM controls, Commute-to-Liters helper, and archetype cards for Tab 3.
  */
-export function initFuelCalculator(fuelData, districts = []) {
-  if (!fuelData) return { redraw: () => {} };
+export function initFuelCalculator(fuelData, districts = [], options = {}) {
+  if (!fuelData) return { redraw: () => {}, getState: () => null };
+
+  const init = options.initialState || {};
+  const initFuel = init.fuelType === 'diesel' ? 'diesel' : 'ron95';
+  const initRegion = init.region === 'east' ? 'east' : 'peninsular';
+  const initScenario = ['live', 'launch', 'custom'].includes(init.scenario) ? init.scenario : 'live';
+  const initLiters = isFiniteNum(init.monthlyLiters)
+    ? Math.max(0, Math.min(600, Math.round(init.monthlyLiters / 10) * 10))
+    : 200;
 
   const state = {
-    fuelType: 'ron95',
-    region: 'peninsular',
+    fuelType: initFuel,
+    region: initRegion,
     eligible: true,
-    scenario: 'live',
-    customPrice: isFiniteNum(fuelData.latest_prices?.ron95) ? fuelData.latest_prices.ron95 : 2.6,
-    monthlyLiters: 200,
+    scenario: initScenario,
+    customPrice: isFiniteNum(fuelData.latest_prices?.[initFuel])
+      ? fuelData.latest_prices[initFuel]
+      : initFuel === 'diesel'
+        ? 2.95
+        : 2.6,
+    monthlyLiters: initLiters,
     selectedDistrictKey: '',
     activeArchetypeId: null,
   };
+
+  function emitChange() {
+    if (typeof options.onStateChange === 'function') {
+      options.onStateChange({
+        fuelType: state.fuelType,
+        region: state.region,
+        scenario: state.scenario,
+        monthlyLiters: state.monthlyLiters,
+      });
+    }
+  }
 
   const els = {
     fuelBtns: document.querySelectorAll('[data-fuel]'),
@@ -204,7 +237,92 @@ export function initFuelCalculator(fuelData, districts = []) {
     compareCashSpend: document.getElementById('compare-cash-spend'),
     compareCashNote: document.getElementById('compare-cash-note'),
     curveSubtitle: document.getElementById('fuel-curve-subtitle'),
+    // Commute-to-Liters helper controls
+    commuteVehicle: document.getElementById('commute-vehicle-select'),
+    commuteEff: document.getElementById('commute-efficiency'),
+    commuteDailyKm: document.getElementById('commute-daily-km'),
+    commuteDailyOut: document.getElementById('commute-daily-km-out'),
+    commuteWorkdays: document.getElementById('commute-workdays'),
+    commuteWeekendKm: document.getElementById('commute-weekend-km'),
+    commuteEstLiters: document.getElementById('commute-est-liters'),
+    commuteEstKm: document.getElementById('commute-est-km'),
+    commuteCapNote: document.getElementById('commute-cap-note'),
+    commuteApplyBtn: document.getElementById('commute-apply-btn'),
   };
+
+  if (els.slider) els.slider.value = String(state.monthlyLiters);
+
+  // Commute estimator state
+  const commute = {
+    presetId: 'myvi',
+    lPer100: 5.5,
+    dailyKm: 40,
+    workdays: 22,
+    weekendKm: 200,
+  };
+
+  if (els.commuteVehicle) {
+    clearEl(els.commuteVehicle);
+    for (const p of VEHICLE_PRESETS) {
+      els.commuteVehicle.appendChild(el('option', { value: p.id }, [p.label]));
+    }
+    els.commuteVehicle.value = commute.presetId;
+  }
+  if (els.commuteEff) els.commuteEff.value = commute.lPer100.toFixed(1);
+  if (els.commuteDailyKm) els.commuteDailyKm.value = String(commute.dailyKm);
+  if (els.commuteWorkdays) els.commuteWorkdays.value = String(commute.workdays);
+  if (els.commuteWeekendKm) els.commuteWeekendKm.value = String(commute.weekendKm);
+
+  function updateCommuteUI() {
+    const preset = VEHICLE_PRESETS.find((p) => p.id === commute.presetId) || VEHICLE_PRESETS[1];
+    const eff = Math.max(0.5, Number(commute.lPer100) || 5.5);
+    const workdays = Math.max(1, Math.min(30, Number(commute.workdays) || 22));
+    const dailyKm = Math.max(0, Number(commute.dailyKm) || 0);
+    const weekendKm = Math.max(0, Number(commute.weekendKm) || 0);
+
+    const monthlyKm = dailyKm * workdays + weekendKm;
+    const estLiters = (monthlyKm * eff) / 100;
+
+    if (els.commuteDailyOut) els.commuteDailyOut.textContent = `${dailyKm} km / day`;
+    if (els.commuteEstLiters) els.commuteEstLiters.textContent = `${Math.round(estLiters)} L / mo`;
+    if (els.commuteEstKm) {
+      els.commuteEstKm.textContent = `${fmtNum(monthlyKm, 0)} km/mo (${eff.toFixed(1)} L/100km)`;
+    }
+
+    if (els.commuteCapNote) {
+      const targetFuel = preset.fuelType || state.fuelType;
+      if (targetFuel === 'diesel') {
+        const dieselCalc = computeFuelAtLiters(
+          fuelData,
+          { ...state, fuelType: 'diesel', eligible: true },
+          Math.max(1, estLiters)
+        );
+        if (isFiniteNum(dieselCalc.breakevenLiters)) {
+          const beTotalKm = (dieselCalc.breakevenLiters * 100) / eff;
+          const beDailyKm = Math.max(0, (beTotalKm - weekendKm) / workdays);
+          els.commuteCapNote.textContent =
+            `Diesel pump tier vs RM${dieselCalc.cashAid} cash breakeven (${Math.round(dieselCalc.breakevenLiters)} L/mo) ≈ ${Math.round(beDailyKm)} km/day. ` +
+            `East MY uses BUDI Diesel pump tier; Peninsular uses cash aid.`;
+        } else {
+          els.commuteCapNote.textContent =
+            'Applying sets Fuel Type to Diesel. Compare East MY pump tier vs Peninsular BUDI MADANI cash aid above.';
+        }
+      } else {
+        const capL = isFiniteNum(fuelData.parameters?.budi95_monthly_cap_l)
+          ? fuelData.parameters.budi95_monthly_cap_l
+          : 300;
+        const capTotalKm = (capL * 100) / eff;
+        const capDailyKm = Math.max(0, (capTotalKm - weekendKm) / workdays);
+        const status =
+          estLiters > capL
+            ? `Exceeds ${capL} L cap by ${Math.round(estLiters - capL)} L`
+            : `${Math.round(capL - estLiters)} L below ${capL} L cap`;
+        els.commuteCapNote.textContent =
+          `${capL} L BUDI 95 cap reached at ≈ ${Math.round(capDailyKm)} km/day (${status}).`;
+      }
+    }
+    return { estLiters, preset };
+  }
 
   // Populate optional district income linker dropdown (idempotent on Retry)
   const districtMap = new Map();
@@ -220,8 +338,9 @@ export function initFuelCalculator(fuelData, districts = []) {
     for (const d of sortedDist) {
       const key = `${d.state}||${d.district}`;
       districtMap.set(key, d);
+      const label = d.display_name || `${d.district}, ${d.state}`;
       els.districtSelect.appendChild(
-        el('option', { value: key }, [`${d.district}, ${d.state} (${fmtRM(d.income_median_2024, 0)}/mo)`])
+        el('option', { value: key }, [`${label} (${fmtRM(d.income_median_2024, 0)}/mo)`])
       );
     }
     if (districtMap.has(prevKey)) {
@@ -260,6 +379,7 @@ export function initFuelCalculator(fuelData, districts = []) {
               state.monthlyLiters = Math.max(0, Math.min(600, Math.round((a.monthly_liters || 0) / 10) * 10));
               if (els.slider) els.slider.value = String(state.monthlyLiters);
               updateUI();
+              emitChange();
             },
           },
         },
@@ -419,84 +539,148 @@ export function initFuelCalculator(fuelData, districts = []) {
     }
 
     renderArchetypes();
+    updateCommuteUI();
     renderFuelCurveChart('chart-fuel-curve', buildFuelCurveModel(fuelData, state));
   }
 
-  // Event bindings (bind once per element so Retry is idempotent)
+  // Event bindings (use single-assignment handlers where appropriate so Retry is idempotent)
   const controlsCard = document.querySelector('.fuel-controls-card');
-  if (!controlsCard || controlsCard.dataset.fuelBound !== 'true') {
-    if (controlsCard) controlsCard.dataset.fuelBound = 'true';
+  if (controlsCard) controlsCard.dataset.fuelBound = 'true';
 
-    els.fuelBtns.forEach((btn) =>
-      btn.addEventListener('click', () => {
-        state.activeArchetypeId = null;
-        state.fuelType = btn.dataset.fuel;
-        if (state.scenario === 'custom' && els.customInput) {
-          const def =
-            state.fuelType === 'ron95'
-              ? fuelData.latest_prices?.ron95 || 2.6
-              : fuelData.latest_prices?.diesel || 2.95;
-          state.customPrice = def;
-          els.customInput.value = def.toFixed(2);
-        }
+  els.fuelBtns.forEach((btn) => {
+    btn.onclick = () => {
+      state.activeArchetypeId = null;
+      state.fuelType = btn.dataset.fuel;
+      if (state.scenario === 'custom' && els.customInput) {
+        const def =
+          state.fuelType === 'ron95'
+            ? fuelData.latest_prices?.ron95 || 2.6
+            : fuelData.latest_prices?.diesel || 2.95;
+        state.customPrice = def;
+        els.customInput.value = def.toFixed(2);
+      }
+      updateUI();
+      emitChange();
+    };
+  });
+
+  els.regionBtns.forEach((btn) => {
+    btn.onclick = () => {
+      state.activeArchetypeId = null;
+      state.region = btn.dataset.region;
+      updateUI();
+      emitChange();
+    };
+  });
+
+  els.eligBtns.forEach((btn) => {
+    btn.onclick = () => {
+      state.activeArchetypeId = null;
+      state.eligible = btn.dataset.eligible === 'true';
+      updateUI();
+    };
+  });
+
+  els.scenarioBtns.forEach((btn) => {
+    btn.onclick = () => {
+      state.scenario = btn.dataset.scenario;
+      if (state.scenario === 'custom' && els.customInput) {
+        const current = getMarketUnitPrice(fuelData, { ...state, scenario: 'live' });
+        state.customPrice = current;
+        els.customInput.value = current.toFixed(2);
+      }
+      updateUI();
+      emitChange();
+    };
+  });
+
+  if (els.customInput) {
+    els.customInput.oninput = () => {
+      const val = Number(els.customInput.value);
+      if (Number.isFinite(val) && val > 0) {
+        state.customPrice = val;
         updateUI();
-      })
-    );
+      }
+    };
+  }
 
-    els.regionBtns.forEach((btn) =>
-      btn.addEventListener('click', () => {
-        state.activeArchetypeId = null;
-        state.region = btn.dataset.region;
-        updateUI();
-      })
-    );
+  if (els.slider) {
+    els.slider.oninput = () => {
+      state.activeArchetypeId = null;
+      state.monthlyLiters = Number(els.slider.value);
+      updateUI();
+      emitChange();
+    };
+  }
 
-    els.eligBtns.forEach((btn) =>
-      btn.addEventListener('click', () => {
-        state.activeArchetypeId = null;
-        state.eligible = btn.dataset.eligible === 'true';
-        updateUI();
-      })
-    );
+  if (els.districtSelect) {
+    els.districtSelect.onchange = () => {
+      state.selectedDistrictKey = els.districtSelect.value;
+      updateUI();
+    };
+  }
 
-    els.scenarioBtns.forEach((btn) =>
-      btn.addEventListener('click', () => {
-        state.scenario = btn.dataset.scenario;
-        if (state.scenario === 'custom' && els.customInput) {
-          const current = getMarketUnitPrice(fuelData, { ...state, scenario: 'live' });
-          state.customPrice = current;
-          els.customInput.value = current.toFixed(2);
-        }
-        updateUI();
-      })
-    );
-
-    if (els.customInput) {
-      els.customInput.addEventListener('input', () => {
-        const val = Number(els.customInput.value);
-        if (Number.isFinite(val) && val > 0) {
-          state.customPrice = val;
-          updateUI();
-        }
-      });
-    }
-
-    if (els.slider) {
-      els.slider.addEventListener('input', () => {
-        state.activeArchetypeId = null;
-        state.monthlyLiters = Number(els.slider.value);
-        updateUI();
-      });
-    }
-
-    if (els.districtSelect) {
-      els.districtSelect.addEventListener('change', () => {
-        state.selectedDistrictKey = els.districtSelect.value;
-        updateUI();
-      });
-    }
+  if (els.commuteVehicle) {
+    els.commuteVehicle.onchange = () => {
+      commute.presetId = els.commuteVehicle.value;
+      const preset = VEHICLE_PRESETS.find((p) => p.id === commute.presetId);
+      if (preset && isFiniteNum(preset.lPer100)) {
+        commute.lPer100 = preset.lPer100;
+        if (els.commuteEff) els.commuteEff.value = preset.lPer100.toFixed(1);
+      }
+      updateCommuteUI();
+    };
+  }
+  if (els.commuteEff) {
+    els.commuteEff.oninput = () => {
+      const v = Number(els.commuteEff.value);
+      if (Number.isFinite(v) && v > 0) {
+        commute.lPer100 = v;
+        commute.presetId = 'custom';
+        if (els.commuteVehicle) els.commuteVehicle.value = 'custom';
+        updateCommuteUI();
+      }
+    };
+  }
+  if (els.commuteDailyKm) {
+    els.commuteDailyKm.oninput = () => {
+      commute.dailyKm = Number(els.commuteDailyKm.value) || 0;
+      updateCommuteUI();
+    };
+  }
+  if (els.commuteWorkdays) {
+    els.commuteWorkdays.oninput = () => {
+      const v = Number(els.commuteWorkdays.value);
+      if (Number.isFinite(v) && v >= 1) {
+        commute.workdays = Math.min(30, v);
+        updateCommuteUI();
+      }
+    };
+  }
+  if (els.commuteWeekendKm) {
+    els.commuteWeekendKm.oninput = () => {
+      const v = Number(els.commuteWeekendKm.value);
+      if (Number.isFinite(v) && v >= 0) {
+        commute.weekendKm = Math.min(1500, v);
+        updateCommuteUI();
+      }
+    };
+  }
+  if (els.commuteApplyBtn) {
+    els.commuteApplyBtn.onclick = () => {
+      const { estLiters, preset } = updateCommuteUI();
+      state.activeArchetypeId = null;
+      if (preset?.fuelType) {
+        state.fuelType = preset.fuelType;
+      }
+      const rounded = Math.max(0, Math.min(600, Math.round(estLiters / 10) * 10));
+      state.monthlyLiters = rounded;
+      if (els.slider) els.slider.value = String(rounded);
+      updateUI();
+      emitChange();
+    };
   }
 
   updateUI();
-  return { redraw: updateUI };
+  return { redraw: updateUI, getState: () => ({ ...state }) };
 }
