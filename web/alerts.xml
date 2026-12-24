@@ -5,184 +5,157 @@
     <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts</link>
     <description>Automated district-level CRITICAL and HIGH staple price-spike alerts derived from KPDN PriceCatcher retail spot prices.</description>
     <language>en-MY</language>
-    <lastBuildDate>Wed, 23 Dec 2026 13:15:51 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 13:26:02 GMT</lastBuildDate>
     <atom:link href="https://panlymi.github.io/malaysia-cost-of-living-lab/alerts.xml" rel="self" type="application/rss+xml" />
     <item>
       <title>[CRITICAL] HALIA BASAH (TUA) — Kunak, Sabah (+54.7% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:95:Sabah:Kunak:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:95:Sabah:Kunak:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 11.60 (1kg) | 30d baseline: RM 7.50 (+54.7%) | National 7d median: RM 7.90 (+46.8%) | Modified Z-score: +2.50 | Seasonality: Abnormal Shock | vs prior year: +22.1% | Excess above seasonal: +54.7 pp | Cheapest local premise: BATARAS SUPERSTORE KUNAK (RM 6.50)</description>
+      <description>Recent 7d median: RM 11.60 (1kg) | 30d baseline: RM 7.50 (+54.7%) | National 7d median: RM 7.80 (+48.7%) | Modified Z-score: +2.85 | Seasonality: Abnormal Shock | vs prior year: +22.1% | Excess above seasonal: +54.7 pp | Cheapest local premise: BATARAS SUPERSTORE KUNAK (RM 6.50)</description>
     </item>
     <item>
-      <title>[CRITICAL] LOBAK PUTIH (1KG) — W.P. Putrajaya (+52.5% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=W.P.%20Putrajaya</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:W.P. Putrajaya:W.P. Putrajaya:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <title>[CRITICAL] LOBAK PUTIH (1KG) — Jasin, Melaka (+45.3% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Melaka</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Melaka:Jasin:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 5.24 (+52.5%) | National 7d median: RM 6.40 (+24.8%) | Modified Z-score: +1.79 | Seasonality: Abnormal Shock | vs prior year: -10.2% | Excess above seasonal: +15.6 pp | Cheapest local premise: MYDIN BAZAAR PRESINT 15 (RM 3.99)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] LOBAK MERAH — Semporna, Sabah (+37.3% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:109:Sabah:Semporna:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 4.80 (1kg) | 30d baseline: RM 3.50 (+37.3%) | National 7d median: RM 3.49 (+37.5%) | Modified Z-score: +1.73 | Seasonality: Abnormal Shock | vs prior year: +37.1% | Excess above seasonal: +49.6 pp | Cheapest local premise: BATARAS HYPERMARKET SEMPORNA (RM 2.80)</description>
+      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 5.50 (+45.3%) | National 7d median: RM 6.49 (+23.1%) | Modified Z-score: +1.98 | Seasonality: Abnormal Shock | vs prior year: +0.0% | Excess above seasonal: +31.0 pp | Cheapest local premise: PASARAYA SEJATI (MERLIMAU SDN. BHD) (RM 3.50)</description>
     </item>
     <item>
       <title>[CRITICAL] CILI AKAR HIJAU — Port Dickson, Negeri Sembilan (+34.6% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Negeri%20Sembilan</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1926:Negeri Sembilan:Port Dickson:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1926:Negeri Sembilan:Port Dickson:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 14.00 (1kg) | 30d baseline: RM 10.40 (+34.6%) | National 7d median: RM 10.00 (+40.0%) | Modified Z-score: +2.70 | Seasonality: Abnormal Shock | vs prior year: -22.2% | Excess above seasonal: +34.1 pp | Cheapest local premise: ECONSAVE PORT DICKSON (RM 6.39)</description>
+      <description>Recent 7d median: RM 14.00 (1kg) | 30d baseline: RM 10.40 (+34.6%) | National 7d median: RM 9.99 (+40.1%) | Modified Z-score: +2.70 | Seasonality: Abnormal Shock | vs prior year: -22.2% | Excess above seasonal: +34.6 pp | Cheapest local premise: ECONSAVE PORT DICKSON (RM 6.39)</description>
     </item>
     <item>
-      <title>[CRITICAL] LOBAK PUTIH (1KG) — Hulu, Terengganu (+34.3% vs 30d base, Abnormal Shock)</title>
+      <title>[CRITICAL] LOBAK PUTIH (1KG) — Gua Musang, Kelantan (+33.9% vs 30d base, Monsoon Seasonal)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kelantan</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Kelantan:Gua Musang:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>CRITICAL</category>
+      <category>Monsoon Seasonal</category>
+      <description>Recent 7d median: RM 7.90 (1kg) | 30d baseline: RM 5.90 (+33.9%) | National 7d median: RM 6.49 (+21.7%) | Modified Z-score: +1.86 | Seasonality: Monsoon Seasonal | vs prior year: -1.1% | Excess above seasonal: -20.1 pp | Cheapest local premise: ECONSAVE CASH &amp; CARRY (GM) SDN. BHD (RM 4.59)</description>
+    </item>
+    <item>
+      <title>[CRITICAL] LOBAK PUTIH (1KG) — Hulu, Terengganu (+33.4% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Terengganu:Hulu:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Terengganu:Hulu:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 5.95 (+34.3%) | National 7d median: RM 6.40 (+24.8%) | Modified Z-score: +1.79 | Seasonality: Abnormal Shock | vs prior year: +6.7% | Excess above seasonal: +14.4 pp | Cheapest local premise: SABASUN HYPERUNCIT AJIL (RM 5.97)</description>
+      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 5.99 (+33.4%) | National 7d median: RM 6.49 (+23.1%) | Modified Z-score: +1.98 | Seasonality: Abnormal Shock | vs prior year: +6.7% | Excess above seasonal: +14.5 pp | Cheapest local premise: SABASUN HYPERUNCIT AJIL (RM 5.97)</description>
     </item>
     <item>
-      <title>[CRITICAL] LOBAK PUTIH (1KG) — Hulu Perak, Perak (+33.9% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Perak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Perak:Hulu Perak:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 7.90 (1kg) | 30d baseline: RM 5.90 (+33.9%) | National 7d median: RM 6.40 (+23.4%) | Modified Z-score: +1.69 | Seasonality: Abnormal Shock | vs prior year: +12.9% | Excess above seasonal: +17.1 pp | Cheapest local premise: ECONSAVE LENGGONG (RM 4.59)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] LOBAK PUTIH (1KG) — Kemaman, Terengganu (+33.6% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Terengganu:Kemaman:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <title>[CRITICAL] LOBAK PUTIH (1KG) — W.P. Putrajaya (+33.4% vs 30d base, Monsoon Seasonal)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=W.P.%20Putrajaya</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:W.P. Putrajaya:W.P. Putrajaya:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 8.00 (1kg) | 30d baseline: RM 5.99 (+33.6%) | National 7d median: RM 6.40 (+25.0%) | Modified Z-score: +1.80 | Seasonality: Monsoon Seasonal | vs prior year: +0.1% | Excess above seasonal: +0.2 pp | Cheapest local premise: PASARAYA TMC (MESRA MALL) (RM 3.99)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] LOBAK PUTIH (1KG) — Besut, Terengganu (+33.5% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Terengganu:Besut:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 7.88 (1kg) | 30d baseline: RM 5.90 (+33.5%) | National 7d median: RM 6.40 (+23.1%) | Modified Z-score: +1.66 | Seasonality: Monsoon Seasonal | vs prior year: -1.6% | Excess above seasonal: -2.1 pp | Cheapest local premise: GIANT JERTEH MALL (RM 3.99)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] LOBAK PUTIH (1KG) — Dungun, Terengganu (+32.6% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Terengganu:Dungun:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 7.89 (1kg) | 30d baseline: RM 5.95 (+32.6%) | National 7d median: RM 6.40 (+23.3%) | Modified Z-score: +1.68 | Seasonality: Monsoon Seasonal | vs prior year: +7.3% | Excess above seasonal: +3.4 pp | Cheapest local premise: PASARAYA SAMAMAJU (D) SDN. BHD. (RM 5.95)</description>
+      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 5.99 (+33.4%) | National 7d median: RM 6.49 (+23.1%) | Modified Z-score: +1.98 | Seasonality: Monsoon Seasonal | vs prior year: -10.2% | Excess above seasonal: -3.5 pp | Cheapest local premise: MYDIN BAZAAR PRESINT 15 (RM 3.99)</description>
     </item>
     <item>
       <title>[CRITICAL] KACANG BENDI — Lahad Datu, Sabah (+32.4% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:96:Sabah:Lahad Datu:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:96:Sabah:Lahad Datu:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 11.90 (1kg) | 30d baseline: RM 8.99 (+32.4%) | National 7d median: RM 8.00 (+48.8%) | Modified Z-score: +2.86 | Seasonality: Abnormal Shock | vs prior year: +9.2% | Excess above seasonal: +28.5 pp | Cheapest local premise: PASAR RAKYAT LAHAD DATU (RM 8.00)</description>
+      <description>Recent 7d median: RM 11.90 (1kg) | 30d baseline: RM 8.99 (+32.4%) | National 7d median: RM 8.00 (+48.8%) | Modified Z-score: +2.66 | Seasonality: Abnormal Shock | vs prior year: +9.2% | Excess above seasonal: +28.5 pp | Cheapest local premise: PASAR RAKYAT LAHAD DATU (RM 8.00)</description>
     </item>
     <item>
-      <title>[CRITICAL] LOBAK PUTIH (1KG) — Port Dickson, Negeri Sembilan (+31.9% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Negeri%20Sembilan</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Negeri Sembilan:Port Dickson:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <title>[CRITICAL] LOBAK PUTIH (1KG) — Dungun, Terengganu (+31.7% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Terengganu:Dungun:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
-      <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 7.90 (1kg) | 30d baseline: RM 5.99 (+31.9%) | National 7d median: RM 6.40 (+23.4%) | Modified Z-score: +1.69 | Seasonality: Monsoon Seasonal | vs prior year: -1.1% | Excess above seasonal: -1.3 pp | Cheapest local premise: FAMILY STORE SUNGGALA (RM 4.90)</description>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 7.89 (1kg) | 30d baseline: RM 5.99 (+31.7%) | National 7d median: RM 6.49 (+21.6%) | Modified Z-score: +1.85 | Seasonality: Abnormal Shock | vs prior year: +12.9% | Excess above seasonal: +14.2 pp | Cheapest local premise: TUNAS MANJA SUPERMARKET (DUNGUN) SDN. BHD. (RM 6.99)</description>
     </item>
     <item>
       <title>[CRITICAL] LOBAK PUTIH (1KG) — Kota Setar, Kedah (+31.7% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kedah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Kedah:Kota Setar:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Kedah:Kota Setar:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 7.90 (1kg) | 30d baseline: RM 6.00 (+31.7%) | National 7d median: RM 6.40 (+23.4%) | Modified Z-score: +1.69 | Seasonality: Abnormal Shock | vs prior year: -5.8% | Excess above seasonal: +10.1 pp | Cheapest local premise: LOTUSS STORE (TESCO MERGONG) (RM 3.29)</description>
+      <description>Recent 7d median: RM 7.90 (1kg) | 30d baseline: RM 6.00 (+31.7%) | National 7d median: RM 6.49 (+21.7%) | Modified Z-score: +1.86 | Seasonality: Abnormal Shock | vs prior year: -5.8% | Excess above seasonal: +10.1 pp | Cheapest local premise: LOTUSS STORE (TESCO MERGONG) (RM 3.29)</description>
     </item>
     <item>
-      <title>[CRITICAL] LOBAK PUTIH (1KG) — Gua Musang, Kelantan (+30.5% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kelantan</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Kelantan:Gua Musang:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 7.70 (1kg) | 30d baseline: RM 5.90 (+30.5%) | National 7d median: RM 6.40 (+20.3%) | Modified Z-score: +1.46 | Seasonality: Monsoon Seasonal | vs prior year: -3.6% | Excess above seasonal: -29.6 pp | Cheapest local premise: ECONSAVE CASH &amp; CARRY (GM) SDN. BHD (RM 4.59)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] BAWANG KECIL MERAH ROSE IMPORT (INDIA) — Serian, Sarawak (+29.6% vs 30d base, Monsoon Seasonal)</title>
+      <title>[CRITICAL] BAWANG KECIL MERAH ROSE IMPORT (INDIA) — Serian, Sarawak (+29.4% vs 30d base, Monsoon Seasonal)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:131:Sarawak:Serian:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:131:Sarawak:Serian:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 11.00 (1kg) | 30d baseline: RM 8.49 (+29.6%) | National 7d median: RM 8.19 (+34.3%) | Modified Z-score: +2.37 | Seasonality: Monsoon Seasonal | vs prior year: +10.0% | Excess above seasonal: +4.4 pp | Cheapest local premise: EVERWIN CENTRE SDN BHD TARAT BRANCH (RM 8.50)</description>
+      <description>Recent 7d median: RM 11.00 (1kg) | 30d baseline: RM 8.50 (+29.4%) | National 7d median: RM 8.40 (+30.9%) | Modified Z-score: +2.97 | Seasonality: Monsoon Seasonal | vs prior year: +0.1% | Excess above seasonal: -8.1 pp | Cheapest local premise: EVERWIN CENTRE SDN BHD TARAT BRANCH (RM 8.50)</description>
     </item>
     <item>
-      <title>[CRITICAL] BAWANG KECIL MERAH ROSE IMPORT (INDIA) — Bau, Sarawak (+26.6% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:131:Sarawak:Bau:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <title>[CRITICAL] LOBAK PUTIH (1KG) — Kemaman, Terengganu (+27.0% vs 30d base, Monsoon Seasonal)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Terengganu:Kemaman:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 7.90 (+26.6%) | National 7d median: RM 8.19 (+22.1%) | Modified Z-score: +1.53 | Seasonality: Monsoon Seasonal | vs prior year: -8.3% | Excess above seasonal: -18.8 pp | Cheapest local premise: UPWELL SUPERMARKET SDN. BHD. (BAU) (RM 8.90)</description>
+      <description>Recent 7d median: RM 8.00 (1kg) | 30d baseline: RM 6.30 (+27.0%) | National 7d median: RM 6.49 (+23.3%) | Modified Z-score: +2.00 | Seasonality: Monsoon Seasonal | vs prior year: +0.1% | Excess above seasonal: -6.4 pp | Cheapest local premise: PASARAYA TMC (MESRA MALL) (RM 3.99)</description>
     </item>
     <item>
       <title>[CRITICAL] CILI HIJAU — Mukah, Sarawak (+25.9% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:92:Sarawak:Mukah:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:92:Sarawak:Mukah:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
       <description>Recent 7d median: RM 19.99 (1kg) | 30d baseline: RM 15.88 (+25.9%) | National 7d median: RM 12.99 (+53.9%) | Modified Z-score: +4.33 | Seasonality: Abnormal Shock | vs prior year: +25.0% | Excess above seasonal: +19.3 pp | Cheapest local premise: KIM HOCK SUPERMARKET MUKAH (RM 10.90)</description>
     </item>
     <item>
+      <title>[CRITICAL] BAWANG BESAR IMPORT (INDIA) — Kota Kinabalu, Sabah (+25.6% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
+      <guid isPermaLink="false">mycol:2026-12-24:1440:Sabah:Kota Kinabalu:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>CRITICAL</category>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 4.90 (1kg) | 30d baseline: RM 3.90 (+25.6%) | National 7d median: RM 4.00 (+22.5%) | Modified Z-score: +3.04 | Seasonality: Abnormal Shock | vs prior year: +22.8% | Excess above seasonal: +25.6 pp | Cheapest local premise: BATARAS HYPERMARKET GRAND MERDEKA (RM 3.30)</description>
+    </item>
+    <item>
+      <title>[CRITICAL] KACANG PANJANG — Perak Tengah, Perak (+25.6% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Perak</link>
+      <guid isPermaLink="false">mycol:2026-12-24:98:Perak:Perak Tengah:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>CRITICAL</category>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 7.96 (+25.6%) | National 7d median: RM 8.00 (+25.0%) | Modified Z-score: +1.36 | Seasonality: Abnormal Shock | vs prior year: -10.7% | Excess above seasonal: +13.6 pp | Cheapest local premise: ECONSAVE SERI ISKANDAR (RM 6.90)</description>
+    </item>
+    <item>
       <title>[CRITICAL] SAWI PENDEK/JEPUN/SIOW PAK CHOY (1KG) — Mukah, Sarawak (+25.3% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2086:Sarawak:Mukah:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:2086:Sarawak:Mukah:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 11.90 (1kg) | 30d baseline: RM 9.50 (+25.3%) | National 7d median: RM 9.50 (+25.3%) | Modified Z-score: +3.17 | Seasonality: Abnormal Shock | vs prior year: +32.4% | Excess above seasonal: +25.3 pp | Cheapest local premise: 101 SUPERMAN SPEEDMART SDN BHD (RM 11.50)</description>
+      <description>Recent 7d median: RM 11.90 (1kg) | 30d baseline: RM 9.50 (+25.3%) | National 7d median: RM 9.29 (+28.1%) | Modified Z-score: +2.48 | Seasonality: Abnormal Shock | vs prior year: +32.4% | Excess above seasonal: +25.3 pp | Cheapest local premise: 101 SUPERMAN SPEEDMART SDN BHD (RM 11.50)</description>
     </item>
     <item>
-      <title>[CRITICAL] SAWI HIJAU — Kapit, Sarawak (+25.2% vs 30d base, Abnormal Shock)</title>
+      <title>[CRITICAL] SAWI HIJAU — Kapit, Sarawak (+25.1% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1558:Sarawak:Kapit:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1558:Sarawak:Kapit:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 7.99 (+25.2%) | National 7d median: RM 7.29 (+37.2%) | Modified Z-score: +3.00 | Seasonality: Abnormal Shock | vs prior year: +33.3% | Excess above seasonal: +25.2 pp | Cheapest local premise: KITAI MART SDN BHD (RM 3.20)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] KACANG PANJANG — Perak Tengah, Perak (+25.2% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Perak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:98:Perak:Perak Tengah:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 7.99 (+25.2%) | National 7d median: RM 8.00 (+25.0%) | Modified Z-score: +1.36 | Seasonality: Abnormal Shock | vs prior year: -10.7% | Excess above seasonal: +13.2 pp | Cheapest local premise: ECONSAVE SERI ISKANDAR (RM 6.90)</description>
+      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 8.00 (+25.1%) | National 7d median: RM 7.00 (+42.9%) | Modified Z-score: +2.25 | Seasonality: Abnormal Shock | vs prior year: +33.3% | Excess above seasonal: +25.1 pp | Cheapest local premise: KITAI MART SDN BHD (RM 3.20)</description>
     </item>
     <item>
       <title>[CRITICAL] KUBIS BULAT IMPORT (BEIJING) — Kuala Selangor, Selangor (+25.1% vs 30d base, Monsoon Seasonal)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Selangor</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1458:Selangor:Kuala Selangor:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1458:Selangor:Kuala Selangor:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
       <description>Recent 7d median: RM 4.99 (1kg) | 30d baseline: RM 3.99 (+25.1%) | National 7d median: RM 3.99 (+25.1%) | Modified Z-score: +1.38 | Seasonality: Monsoon Seasonal | vs prior year: -16.7% | Excess above seasonal: +5.0 pp | Cheapest local premise: TESCO KUALA SELANGOR (RM 2.99)</description>
@@ -190,35 +163,35 @@
     <item>
       <title>[CRITICAL] KANGKUNG — W.P. Putrajaya (+25.0% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=W.P.%20Putrajaya</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1559:W.P. Putrajaya:W.P. Putrajaya:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1559:W.P. Putrajaya:W.P. Putrajaya:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 8.00 (+25.0%) | National 7d median: RM 6.00 (+66.7%) | Modified Z-score: +2.73 | Seasonality: Abnormal Shock | vs prior year: +25.2% | Excess above seasonal: +10.9 pp | Cheapest local premise: LOTUS’S IOI MALL PUTRAJAYA (RM 4.89)</description>
+      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 8.00 (+25.0%) | National 7d median: RM 6.00 (+66.7%) | Modified Z-score: +2.73 | Seasonality: Abnormal Shock | vs prior year: +37.2% | Excess above seasonal: +20.9 pp | Cheapest local premise: LOTUS’S IOI MALL PUTRAJAYA (RM 4.89)</description>
     </item>
     <item>
       <title>[CRITICAL] SAWI HIJAU — Sibu, Sarawak (+25.0% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1558:Sarawak:Sibu:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1558:Sarawak:Sibu:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 8.00 (+25.0%) | National 7d median: RM 7.29 (+37.2%) | Modified Z-score: +3.00 | Seasonality: Abnormal Shock | vs prior year: +43.1% | Excess above seasonal: +23.7 pp | Cheapest local premise: PASAR BASAH SUARAH (RM 8.00)</description>
+      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 8.00 (+25.0%) | National 7d median: RM 7.00 (+42.9%) | Modified Z-score: +2.25 | Seasonality: Abnormal Shock | vs prior year: +43.1% | Excess above seasonal: +23.7 pp | Cheapest local premise: PASAR BASAH SUARAH (RM 8.00)</description>
     </item>
     <item>
-      <title>[CRITICAL] BAWANG KECIL MERAH ROSE IMPORT (INDIA) — Langkawi, Kedah (+23.8% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kedah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:131:Kedah:Langkawi:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <title>[CRITICAL] SAWI PENDEK/JEPUN/SIOW PAK CHOY (1KG) — Serian, Sarawak (+24.6% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2086:Sarawak:Serian:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 9.90 (1kg) | 30d baseline: RM 8.00 (+23.8%) | National 7d median: RM 8.19 (+20.9%) | Modified Z-score: +1.44 | Seasonality: Abnormal Shock | vs prior year: +0.0% | Excess above seasonal: +19.5 pp | Cheapest local premise: BILLION DUTY-FREE (LANGKAWI) SDN. BHD. (RM 7.69)</description>
+      <description>Recent 7d median: RM 14.95 (1kg) | 30d baseline: RM 12.00 (+24.6%) | National 7d median: RM 9.29 (+60.9%) | Modified Z-score: +5.38 | Seasonality: Abnormal Shock | vs prior year: -1.6% | Excess above seasonal: +32.5 pp | Cheapest local premise: H&amp;L SIBURAN (RM 9.56)</description>
     </item>
     <item>
       <title>[CRITICAL] KANGKUNG — Sik, Kedah (+22.9% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kedah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1559:Kedah:Sik:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1559:Kedah:Sik:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
       <description>Recent 7d median: RM 7.50 (1kg) | 30d baseline: RM 6.10 (+22.9%) | National 7d median: RM 6.00 (+25.0%) | Modified Z-score: +1.02 | Seasonality: Abnormal Shock | vs prior year: +50.0% | Excess above seasonal: +22.9 pp | Cheapest local premise: PASAR PEKAN SIK (RM 6.00)</description>
@@ -226,53 +199,53 @@
     <item>
       <title>[CRITICAL] TIMUN — Tawau, Sabah (+22.1% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:113:Sabah:Tawau:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:113:Sabah:Tawau:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 5.50 (1kg) | 30d baseline: RM 4.50 (+22.1%) | National 7d median: RM 4.29 (+28.1%) | Modified Z-score: +2.39 | Seasonality: Abnormal Shock | vs prior year: +12.1% | Excess above seasonal: +22.1 pp | Cheapest local premise: PASAR TANJUNG TAWAU (RM 4.00)</description>
+      <description>Recent 7d median: RM 5.50 (1kg) | 30d baseline: RM 4.50 (+22.1%) | National 7d median: RM 4.00 (+37.4%) | Modified Z-score: +2.06 | Seasonality: Abnormal Shock | vs prior year: +11.1% | Excess above seasonal: +21.2 pp | Cheapest local premise: PASAR TANJUNG TAWAU (RM 4.00)</description>
     </item>
     <item>
       <title>[CRITICAL] LOBAK PUTIH (1KG) — Perlis (+21.4% vs 30d base, Monsoon Seasonal)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Perlis</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Perlis:Perlis:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Perlis:Perlis:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 8.50 (1kg) | 30d baseline: RM 7.00 (+21.4%) | National 7d median: RM 6.40 (+32.8%) | Modified Z-score: +2.36 | Seasonality: Monsoon Seasonal | vs prior year: +6.2% | Excess above seasonal: +5.5 pp | Cheapest local premise: GIANT SUPERSTORE KANGAR (RM 3.99)</description>
+      <description>Recent 7d median: RM 8.50 (1kg) | 30d baseline: RM 7.00 (+21.4%) | National 7d median: RM 6.49 (+31.0%) | Modified Z-score: +2.66 | Seasonality: Monsoon Seasonal | vs prior year: +6.2% | Excess above seasonal: +5.5 pp | Cheapest local premise: GIANT SUPERSTORE KANGAR (RM 3.99)</description>
     </item>
     <item>
       <title>[CRITICAL] KACANG BENDI — W.P. Labuan (+21.1% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=W.P.%20Labuan</link>
-      <guid isPermaLink="false">mycol:2026-12-23:96:W.P. Labuan:W.P. Labuan:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:96:W.P. Labuan:W.P. Labuan:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 10.90 (1kg) | 30d baseline: RM 9.00 (+21.1%) | National 7d median: RM 8.00 (+36.2%) | Modified Z-score: +2.13 | Seasonality: Abnormal Shock | vs prior year: +21.1% | Excess above seasonal: +35.4 pp | Cheapest local premise: BORNEO MART PLT (RM 7.99)</description>
+      <description>Recent 7d median: RM 10.90 (1kg) | 30d baseline: RM 9.00 (+21.1%) | National 7d median: RM 8.00 (+36.2%) | Modified Z-score: +1.98 | Seasonality: Abnormal Shock | vs prior year: +21.1% | Excess above seasonal: +35.4 pp | Cheapest local premise: BORNEO MART PLT (RM 7.99)</description>
     </item>
     <item>
       <title>[CRITICAL] LENGKUAS — Lawas, Sarawak (+20.8% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1819:Sarawak:Lawas:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1819:Sarawak:Lawas:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 14.50 (1kg) | 30d baseline: RM 12.00 (+20.8%) | National 7d median: RM 10.00 (+45.0%) | Modified Z-score: +3.37 | Seasonality: Abnormal Shock | vs prior year: +34.9% | Excess above seasonal: +18.4 pp | Cheapest local premise: TAMU BESAR LAWAS (RM 10.00)</description>
+      <description>Recent 7d median: RM 14.50 (1kg) | 30d baseline: RM 12.00 (+20.8%) | National 7d median: RM 10.00 (+45.0%) | Modified Z-score: +3.37 | Seasonality: Abnormal Shock | vs prior year: +31.8% | Excess above seasonal: +16.1 pp | Cheapest local premise: TAMU BESAR LAWAS (RM 10.00)</description>
     </item>
     <item>
       <title>[CRITICAL] SAWI PENDEK/JEPUN/SIOW PAK CHOY (1KG) — Mersing, Johor (+20.0% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Johor</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2086:Johor:Mersing:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:2086:Johor:Mersing:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 11.99 (1kg) | 30d baseline: RM 9.99 (+20.0%) | National 7d median: RM 9.50 (+26.2%) | Modified Z-score: +3.29 | Seasonality: Abnormal Shock | vs prior year: +10.0% | Excess above seasonal: +9.9 pp | Cheapest local premise: PASARAYA TUNAS MANJA (RM 7.99)</description>
+      <description>Recent 7d median: RM 11.99 (1kg) | 30d baseline: RM 9.99 (+20.0%) | National 7d median: RM 9.29 (+29.1%) | Modified Z-score: +2.56 | Seasonality: Abnormal Shock | vs prior year: +19.9% | Excess above seasonal: +19.9 pp | Cheapest local premise: MARI-MARI SUPERMARKET (RM 7.90)</description>
     </item>
     <item>
       <title>[CRITICAL] CILI HIJAU — Limbang, Sarawak (+20.0% vs 30d base, Monsoon Seasonal)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:92:Sarawak:Limbang:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:92:Sarawak:Limbang:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
       <description>Recent 7d median: RM 30.00 (1kg) | 30d baseline: RM 25.00 (+20.0%) | National 7d median: RM 12.99 (+130.9%) | Modified Z-score: +10.53 | Seasonality: Monsoon Seasonal | vs prior year: +20.5% | Excess above seasonal: -4.5 pp | Cheapest local premise: THE PLACE HYPERMARKET SDN BHD (RM 20.00)</description>
@@ -280,26 +253,44 @@
     <item>
       <title>[CRITICAL] LIMAU KASTURI — Langkawi, Kedah (+20.0% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kedah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1928:Kedah:Langkawi:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1928:Kedah:Langkawi:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 12.00 (1kg) | 30d baseline: RM 10.00 (+20.0%) | National 7d median: RM 7.90 (+51.9%) | Modified Z-score: +7.00 | Seasonality: Abnormal Shock | vs prior year: +50.0% | Excess above seasonal: +35.8 pp | Cheapest local premise: BILLION DUTY-FREE (LANGKAWI) SDN. BHD. (RM 8.49)</description>
+      <description>Recent 7d median: RM 12.00 (1kg) | 30d baseline: RM 10.00 (+20.0%) | National 7d median: RM 7.90 (+51.9%) | Modified Z-score: +7.00 | Seasonality: Abnormal Shock | vs prior year: +50.0% | Excess above seasonal: +35.8 pp | Cheapest local premise: TEOW SOON HUAT DUTY FREE SDN. BHD. (RM 7.90)</description>
     </item>
     <item>
       <title>[CRITICAL] KACANG BENDI — Marang, Terengganu (+20.0% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
-      <guid isPermaLink="false">mycol:2026-12-23:96:Terengganu:Marang:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:96:Terengganu:Marang:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 12.00 (1kg) | 30d baseline: RM 10.00 (+20.0%) | National 7d median: RM 8.00 (+50.0%) | Modified Z-score: +2.93 | Seasonality: Abnormal Shock | vs prior year: -18.9% | Excess above seasonal: +21.4 pp | Cheapest local premise: PASARAYA PXR WAKAF TAPAI (RM 8.99)</description>
+      <description>Recent 7d median: RM 12.00 (1kg) | 30d baseline: RM 10.00 (+20.0%) | National 7d median: RM 8.00 (+50.0%) | Modified Z-score: +2.73 | Seasonality: Abnormal Shock | vs prior year: -18.9% | Excess above seasonal: +21.4 pp | Cheapest local premise: PASARAYA PXR WAKAF TAPAI (RM 8.99)</description>
+    </item>
+    <item>
+      <title>[CRITICAL] LOBAK MERAH — Semporna, Sabah (+20.0% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
+      <guid isPermaLink="false">mycol:2026-12-24:109:Sabah:Semporna:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>CRITICAL</category>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 4.80 (1kg) | 30d baseline: RM 4.00 (+20.0%) | National 7d median: RM 3.40 (+41.2%) | Modified Z-score: +1.57 | Seasonality: Abnormal Shock | vs prior year: +37.1% | Excess above seasonal: +32.3 pp | Cheapest local premise: BATARAS HYPERMARKET SEMPORNA (RM 2.80)</description>
+    </item>
+    <item>
+      <title>[CRITICAL] KUNYIT HIDUP — Yan, Kedah (+20.0% vs 30d base, Monsoon Seasonal)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kedah</link>
+      <guid isPermaLink="false">mycol:2026-12-24:108:Kedah:Yan:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>CRITICAL</category>
+      <category>Monsoon Seasonal</category>
+      <description>Recent 7d median: RM 12.00 (1kg) | 30d baseline: RM 10.00 (+20.0%) | National 7d median: RM 9.00 (+33.3%) | Modified Z-score: +2.00 | Seasonality: Monsoon Seasonal | vs prior year: +0.0% | Excess above seasonal: +0.0 pp | Cheapest local premise: LONGWAN GUAR CHEMPEDAK (RM 6.99)</description>
     </item>
     <item>
       <title>[CRITICAL] KUBIS BULAT IMPORT (BEIJING) — Yan, Kedah (+19.9% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kedah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1458:Kedah:Yan:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1458:Kedah:Yan:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
       <description>Recent 7d median: RM 6.00 (1kg) | 30d baseline: RM 5.00 (+19.9%) | National 7d median: RM 3.99 (+50.2%) | Modified Z-score: +2.76 | Seasonality: Abnormal Shock | vs prior year: -7.7% | Excess above seasonal: +11.7 pp | Cheapest local premise: PERNIAGAAN PAK TORI SDN. BHD (RM 3.90)</description>
@@ -307,35 +298,26 @@
     <item>
       <title>[CRITICAL] TIMUN — Lahad Datu, Sabah (+19.8% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:113:Sabah:Lahad Datu:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:113:Sabah:Lahad Datu:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 5.99 (1kg) | 30d baseline: RM 5.00 (+19.8%) | National 7d median: RM 4.29 (+39.6%) | Modified Z-score: +3.37 | Seasonality: Abnormal Shock | vs prior year: +26.1% | Excess above seasonal: +24.8 pp | Cheapest local premise: ECONSAVE CASH &amp; CARRY (LD) SDN. BHD (RM 3.29)</description>
+      <description>Recent 7d median: RM 5.99 (1kg) | 30d baseline: RM 5.00 (+19.8%) | National 7d median: RM 4.00 (+49.8%) | Modified Z-score: +2.74 | Seasonality: Abnormal Shock | vs prior year: +26.1% | Excess above seasonal: +24.8 pp | Cheapest local premise: ECONSAVE CASH &amp; CARRY (LD) SDN. BHD (RM 3.29)</description>
     </item>
     <item>
       <title>[CRITICAL] SAWI HIJAU — Langkawi, Kedah (+17.6% vs 30d base, Monsoon Seasonal)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kedah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1558:Kedah:Langkawi:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1558:Kedah:Langkawi:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 8.50 (+17.6%) | National 7d median: RM 7.29 (+37.2%) | Modified Z-score: +3.00 | Seasonality: Monsoon Seasonal | vs prior year: +0.0% | Excess above seasonal: +6.5 pp | Cheapest local premise: PL SOON HUAT SDN. BHD. (RM 6.20)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] SAWI HIJAU — Sarikei, Sarawak (+17.6% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1558:Sarawak:Sarikei:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 8.50 (+17.6%) | National 7d median: RM 7.29 (+37.2%) | Modified Z-score: +3.00 | Seasonality: Abnormal Shock | vs prior year: +68.2% | Excess above seasonal: +16.9 pp | Cheapest local premise: SINYIN SUPERMARKET SDN BHD (RM 9.90)</description>
+      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 8.50 (+17.6%) | National 7d median: RM 7.00 (+42.9%) | Modified Z-score: +2.25 | Seasonality: Monsoon Seasonal | vs prior year: +0.0% | Excess above seasonal: +6.5 pp | Cheapest local premise: PL SOON HUAT SDN. BHD. (RM 6.20)</description>
     </item>
     <item>
       <title>[CRITICAL] LIMAU NIPIS — Tawau, Sabah (+17.5% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1132:Sabah:Tawau:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:1132:Sabah:Tawau:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Abnormal Shock</category>
       <description>Recent 7d median: RM 9.40 (1kg) | 30d baseline: RM 8.00 (+17.5%) | National 7d median: RM 7.00 (+34.3%) | Modified Z-score: +1.62 | Seasonality: Abnormal Shock | vs prior year: +0.0% | Excess above seasonal: +17.5 pp | Cheapest local premise: CITY  FRESHMART BATU 2 (RM 5.90)</description>
@@ -343,119 +325,137 @@
     <item>
       <title>[CRITICAL] BAWANG KECIL MERAH ROSE IMPORT (INDIA) — Kapit, Sarawak (+16.7% vs 30d base, No Prior Year)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:131:Sarawak:Kapit:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:131:Sarawak:Kapit:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>No Prior Year</category>
-      <description>Recent 7d median: RM 10.50 (1kg) | 30d baseline: RM 9.00 (+16.7%) | National 7d median: RM 8.19 (+28.2%) | Modified Z-score: +1.95 | Seasonality: No Prior Year | Cheapest local premise: G. E. MART (GELONG ENTERPRISE) (RM 6.00)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] BAWANG KECIL MERAH ROSE IMPORT (INDIA) — Kuching, Sarawak (+16.6% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:131:Sarawak:Kuching:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 9.90 (1kg) | 30d baseline: RM 8.49 (+16.6%) | National 7d median: RM 8.19 (+20.9%) | Modified Z-score: +1.44 | Seasonality: Monsoon Seasonal | vs prior year: -9.9% | Excess above seasonal: -29.9 pp | Cheapest local premise: BORNEO SUPERMARKET KUCHING (RM 7.90)</description>
-    </item>
-    <item>
-      <title>[CRITICAL] KUBIS BUNGA (CAULIFLOWER) — Kapit, Sarawak (+16.5% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1481:Sarawak:Kapit:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 9.90 (1kg) | 30d baseline: RM 8.50 (+16.5%) | National 7d median: RM 6.99 (+41.6%) | Modified Z-score: +1.96 | Seasonality: Abnormal Shock | vs prior year: -23.9% | Excess above seasonal: +15.7 pp | Cheapest local premise: KITAI MART SDN BHD (RM 7.90)</description>
+      <description>Recent 7d median: RM 10.50 (1kg) | 30d baseline: RM 9.00 (+16.7%) | National 7d median: RM 8.40 (+25.0%) | Modified Z-score: +2.40 | Seasonality: No Prior Year | Cheapest local premise: G. E. MART (GELONG ENTERPRISE) (RM 6.00)</description>
     </item>
     <item>
       <title>[CRITICAL] LOBAK PUTIH (1KG) — Kubang Pasu, Kedah (+15.8% vs 30d base, Monsoon Seasonal)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kedah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Kedah:Kubang Pasu:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Kedah:Kubang Pasu:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 6.90 (+15.8%) | National 7d median: RM 6.40 (+24.8%) | Modified Z-score: +1.79 | Seasonality: Monsoon Seasonal | vs prior year: -11.1% | Excess above seasonal: -34.3 pp | Cheapest local premise: LOTUSS STORE (TESCO JITRA) (RM 3.29)</description>
+      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 6.90 (+15.8%) | National 7d median: RM 6.49 (+23.1%) | Modified Z-score: +1.98 | Seasonality: Monsoon Seasonal | vs prior year: -11.1% | Excess above seasonal: -34.3 pp | Cheapest local premise: LOTUSS STORE (TESCO JITRA) (RM 3.29)</description>
     </item>
     <item>
       <title>[CRITICAL] LOBAK PUTIH (1KG) — Tanah Merah, Kelantan (+15.8% vs 30d base, Monsoon Seasonal)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kelantan</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Kelantan:Tanah Merah:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Kelantan:Tanah Merah:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>CRITICAL</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 6.90 (+15.8%) | National 7d median: RM 6.40 (+24.8%) | Modified Z-score: +1.79 | Seasonality: Monsoon Seasonal | vs prior year: +0.0% | Excess above seasonal: -17.6 pp | Cheapest local premise: PASAR SEGAR PELADANG (RM 6.00)</description>
+      <description>Recent 7d median: RM 7.99 (1kg) | 30d baseline: RM 6.90 (+15.8%) | National 7d median: RM 6.49 (+23.1%) | Modified Z-score: +1.98 | Seasonality: Monsoon Seasonal | vs prior year: -5.4% | Excess above seasonal: -24.9 pp | Cheapest local premise: PASAR SEGAR PELADANG (RM 6.00)</description>
     </item>
     <item>
-      <title>[CRITICAL] SAWI PENDEK/JEPUN/SIOW PAK CHOY (1KG) — Dungun, Terengganu (+15.0% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2086:Terengganu:Dungun:CRITICAL</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>CRITICAL</category>
-      <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 11.50 (1kg) | 30d baseline: RM 10.00 (+15.0%) | National 7d median: RM 9.50 (+21.1%) | Modified Z-score: +2.65 | Seasonality: Monsoon Seasonal | vs prior year: +5.0% | Excess above seasonal: -21.9 pp | Cheapest local premise: QIMILY MINI MARKET (RM 8.00)</description>
-    </item>
-    <item>
-      <title>[HIGH] BAWANG BESAR IMPORT (INDIA) — Serian, Sarawak (+92.3% vs 30d base, Abnormal Shock)</title>
+      <title>[CRITICAL] KUNYIT HIDUP — Lawas, Sarawak (+11.1% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1440:Sarawak:Serian:HIGH</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>HIGH</category>
+      <guid isPermaLink="false">mycol:2026-12-24:108:Sarawak:Lawas:CRITICAL</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>CRITICAL</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 5.00 (1kg) | 30d baseline: RM 2.60 (+92.3%) | National 7d median: RM 4.19 (+19.3%) | Modified Z-score: +2.61 | Seasonality: Abnormal Shock | vs prior year: +51.5% | Excess above seasonal: +92.3 pp | Cheapest local premise: H&amp;L SERIAN (RM 2.60)</description>
+      <description>Recent 7d median: RM 19.99 (1kg) | 30d baseline: RM 18.00 (+11.1%) | National 7d median: RM 9.00 (+122.1%) | Modified Z-score: +7.34 | Seasonality: Abnormal Shock | vs prior year: +5.8% | Excess above seasonal: +11.1 pp | Cheapest local premise: TAMU BESAR LAWAS (RM 15.00)</description>
     </item>
     <item>
-      <title>[HIGH] BAWANG BESAR IMPORT (INDIA) — Kota Kinabalu, Sabah (+25.6% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sabah</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1440:Sabah:Kota Kinabalu:HIGH</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <title>[HIGH] BAWANG BESAR IMPORT (INDIA) — Serian, Sarawak (+78.8% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
+      <guid isPermaLink="false">mycol:2026-12-24:1440:Sarawak:Serian:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>HIGH</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 4.90 (1kg) | 30d baseline: RM 3.90 (+25.6%) | National 7d median: RM 4.19 (+16.9%) | Modified Z-score: +2.29 | Seasonality: Abnormal Shock | vs prior year: +22.8% | Excess above seasonal: +25.6 pp | Cheapest local premise: BATARAS HYPERMARKET GRAND MERDEKA (RM 3.30)</description>
+      <description>Recent 7d median: RM 4.65 (1kg) | 30d baseline: RM 2.60 (+78.8%) | National 7d median: RM 4.00 (+16.2%) | Modified Z-score: +2.19 | Seasonality: Abnormal Shock | vs prior year: +40.9% | Excess above seasonal: +78.8 pp | Cheapest local premise: H&amp;L SERIAN (RM 2.60)</description>
+    </item>
+    <item>
+      <title>[HIGH] TIMUN — Samarahan, Sarawak (+53.5% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
+      <guid isPermaLink="false">mycol:2026-12-24:113:Sarawak:Samarahan:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>HIGH</category>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 4.59 (1kg) | 30d baseline: RM 2.99 (+53.5%) | National 7d median: RM 4.00 (+14.8%) | Modified Z-score: +0.81 | Seasonality: Abnormal Shock | vs prior year: +27.5% | Excess above seasonal: +50.6 pp | Cheapest local premise: FARLEY KOTA SAMARAHAN (RM 2.50)</description>
+    </item>
+    <item>
+      <title>[HIGH] TIMUN — Kuching, Sarawak (+50.5% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
+      <guid isPermaLink="false">mycol:2026-12-24:113:Sarawak:Kuching:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>HIGH</category>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 4.50 (1kg) | 30d baseline: RM 2.99 (+50.5%) | National 7d median: RM 4.00 (+12.5%) | Modified Z-score: +0.69 | Seasonality: Abnormal Shock | vs prior year: +18.4% | Excess above seasonal: +53.1 pp | Cheapest local premise: BORNEO SUPERMARKET KUCHING (RM 2.99)</description>
+    </item>
+    <item>
+      <title>[HIGH] TIMUN — W.P. Labuan (+50.0% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=W.P.%20Labuan</link>
+      <guid isPermaLink="false">mycol:2026-12-24:113:W.P. Labuan:W.P. Labuan:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>HIGH</category>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 4.50 (1kg) | 30d baseline: RM 3.00 (+50.0%) | National 7d median: RM 4.00 (+12.5%) | Modified Z-score: +0.69 | Seasonality: Abnormal Shock | vs prior year: +28.6% | Excess above seasonal: +62.5 pp | Cheapest local premise: UTAMA JAYA SUPERSTORE (RM 2.99)</description>
+    </item>
+    <item>
+      <title>[HIGH] LOBAK PUTIH (1KG) — Besut, Terengganu (+31.4% vs 30d base, Monsoon Seasonal)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Terengganu:Besut:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>HIGH</category>
+      <category>Monsoon Seasonal</category>
+      <description>Recent 7d median: RM 7.75 (1kg) | 30d baseline: RM 5.90 (+31.4%) | National 7d median: RM 6.49 (+19.4%) | Modified Z-score: +1.67 | Seasonality: Monsoon Seasonal | vs prior year: -3.1% | Excess above seasonal: -4.2 pp | Cheapest local premise: GIANT JERTEH MALL (RM 3.99)</description>
+    </item>
+    <item>
+      <title>[HIGH] TIMUN — Bau, Sarawak (+31.1% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
+      <guid isPermaLink="false">mycol:2026-12-24:113:Sarawak:Bau:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>HIGH</category>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 4.59 (1kg) | 30d baseline: RM 3.50 (+31.1%) | National 7d median: RM 4.00 (+14.8%) | Modified Z-score: +0.81 | Seasonality: Abnormal Shock | vs prior year: +9.3% | Excess above seasonal: +45.4 pp | Cheapest local premise: BS SUPERMART SDN BHD (BAU) (RM 3.99)</description>
+    </item>
+    <item>
+      <title>[HIGH] BAWANG KECIL MERAH ROSE IMPORT (INDIA) — Bau, Sarawak (+25.9% vs 30d base, Monsoon Seasonal)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Sarawak</link>
+      <guid isPermaLink="false">mycol:2026-12-24:131:Sarawak:Bau:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>HIGH</category>
+      <category>Monsoon Seasonal</category>
+      <description>Recent 7d median: RM 10.00 (1kg) | 30d baseline: RM 7.95 (+25.9%) | National 7d median: RM 8.40 (+19.1%) | Modified Z-score: +1.83 | Seasonality: Monsoon Seasonal | vs prior year: -8.3% | Excess above seasonal: -19.5 pp | Cheapest local premise: UPWELL SUPERMARKET SDN. BHD. (BAU) (RM 8.90)</description>
     </item>
     <item>
       <title>[HIGH] LOBAK PUTIH (1KG) — Bachok, Kelantan (+25.2% vs 30d base, Monsoon Seasonal)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Kelantan</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2087:Kelantan:Bachok:HIGH</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Kelantan:Bachok:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>HIGH</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 7.50 (1kg) | 30d baseline: RM 5.99 (+25.2%) | National 7d median: RM 6.40 (+17.2%) | Modified Z-score: +1.24 | Seasonality: Monsoon Seasonal | vs prior year: -6.2% | Excess above seasonal: -10.4 pp | Cheapest local premise: BERKAT YUSRI (BACHOK) (RM 5.90)</description>
+      <description>Recent 7d median: RM 7.50 (1kg) | 30d baseline: RM 5.99 (+25.2%) | National 7d median: RM 6.49 (+15.6%) | Modified Z-score: +1.34 | Seasonality: Monsoon Seasonal | vs prior year: -6.2% | Excess above seasonal: -10.4 pp | Cheapest local premise: BERKAT YUSRI (BACHOK) (RM 5.90)</description>
     </item>
     <item>
-      <title>[HIGH] SAWI PENDEK/JEPUN/SIOW PAK CHOY (1KG) — Lipis, Pahang (+23.5% vs 30d base, Monsoon Seasonal)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Pahang</link>
-      <guid isPermaLink="false">mycol:2026-12-23:2086:Pahang:Lipis:HIGH</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <title>[HIGH] LOBAK PUTIH (1KG) — Port Dickson, Negeri Sembilan (+25.0% vs 30d base, Monsoon Seasonal)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Negeri%20Sembilan</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2087:Negeri Sembilan:Port Dickson:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>HIGH</category>
       <category>Monsoon Seasonal</category>
-      <description>Recent 7d median: RM 10.99 (1kg) | 30d baseline: RM 8.90 (+23.5%) | National 7d median: RM 9.50 (+15.7%) | Modified Z-score: +1.97 | Seasonality: Monsoon Seasonal | vs prior year: +22.2% | Excess above seasonal: -5.0 pp | Cheapest local premise: PASARAYA BS (PJ) SDN BHD (RM 9.99)</description>
+      <description>Recent 7d median: RM 7.49 (1kg) | 30d baseline: RM 5.99 (+25.0%) | National 7d median: RM 6.49 (+15.4%) | Modified Z-score: +1.32 | Seasonality: Monsoon Seasonal | vs prior year: -6.3% | Excess above seasonal: -8.1 pp | Cheapest local premise: FAMILY STORE SUNGGALA (RM 4.90)</description>
+    </item>
+    <item>
+      <title>[HIGH] SAWI PENDEK/JEPUN/SIOW PAK CHOY (1KG) — Lipis, Pahang (+23.5% vs 30d base, Abnormal Shock)</title>
+      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Pahang</link>
+      <guid isPermaLink="false">mycol:2026-12-24:2086:Pahang:Lipis:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
+      <category>HIGH</category>
+      <category>Abnormal Shock</category>
+      <description>Recent 7d median: RM 10.99 (1kg) | 30d baseline: RM 8.90 (+23.5%) | National 7d median: RM 9.29 (+18.3%) | Modified Z-score: +1.61 | Seasonality: Abnormal Shock | vs prior year: +22.2% | Excess above seasonal: +22.5 pp | Cheapest local premise: PASARAYA BS (PJ) SDN BHD (RM 9.99)</description>
     </item>
     <item>
       <title>[HIGH] LOBAK MERAH — Hilir Perak, Perak (+21.3% vs 30d base, Abnormal Shock)</title>
       <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Perak</link>
-      <guid isPermaLink="false">mycol:2026-12-23:109:Perak:Hilir Perak:HIGH</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
+      <guid isPermaLink="false">mycol:2026-12-24:109:Perak:Hilir Perak:HIGH</guid>
+      <pubDate>Thu, 24 Dec 2026 13:26:02 GMT</pubDate>
       <category>HIGH</category>
       <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 3.99 (1kg) | 30d baseline: RM 3.29 (+21.3%) | National 7d median: RM 3.49 (+14.3%) | Modified Z-score: +0.66 | Seasonality: Abnormal Shock | vs prior year: +5.1% | Excess above seasonal: +26.2 pp | Cheapest local premise: LOTUSS STORE TELUK INTAN (RM 1.99)</description>
-    </item>
-    <item>
-      <title>[HIGH] SAWI HIJAU — Hulu, Terengganu (+20.6% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Terengganu</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1558:Terengganu:Hulu:HIGH</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>HIGH</category>
-      <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 8.67 (1kg) | 30d baseline: RM 7.19 (+20.6%) | National 7d median: RM 7.29 (+18.9%) | Modified Z-score: +1.53 | Seasonality: Abnormal Shock | vs prior year: +23.9% | Excess above seasonal: +20.6 pp | Cheapest local premise: SABASUN HYPERUNCIT AJIL (RM 5.99)</description>
-    </item>
-    <item>
-      <title>[HIGH] LADA BENGGALA HIJAU (CAPSICUM) — Batu Pahat, Johor (+19.9% vs 30d base, Abnormal Shock)</title>
-      <link>https://panlymi.github.io/malaysia-cost-of-living-lab/?tab=alerts&amp;state=Johor</link>
-      <guid isPermaLink="false">mycol:2026-12-23:1128:Johor:Batu Pahat:HIGH</guid>
-      <pubDate>Wed, 23 Dec 2026 13:15:51 GMT</pubDate>
-      <category>HIGH</category>
-      <category>Abnormal Shock</category>
-      <description>Recent 7d median: RM 17.99 (1kg) | 30d baseline: RM 15.00 (+19.9%) | National 7d median: RM 15.00 (+19.9%) | Modified Z-score: +2.13 | Seasonality: Abnormal Shock | vs prior year: +38.4% | Excess above seasonal: +19.9 pp | Cheapest local premise: PASAR AWAM PARIT SULONG (RM 12.00)</description>
+      <description>Recent 7d median: RM 3.99 (1kg) | 30d baseline: RM 3.29 (+21.3%) | National 7d median: RM 3.40 (+17.4%) | Modified Z-score: +0.66 | Seasonality: Abnormal Shock | vs prior year: -0.2% | Excess above seasonal: +21.0 pp | Cheapest local premise: LOTUSS STORE TELUK INTAN (RM 1.99)</description>
     </item>
   </channel>
 </rss>
